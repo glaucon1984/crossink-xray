@@ -33,6 +33,7 @@
 #include "util/IpaUtils.h"
 #include "util/LookupHistory.h"
 #include "util/TextPool.h"
+#include "xray/XRayBook.h"
 
 namespace {
 Rect dictionaryHeaderRect(const GfxRenderer& renderer, const int contentX, const int gutterWidth,
@@ -1134,8 +1135,12 @@ void DictionaryDefinitionActivity::openDictionarySwitch(const std::string& displ
     Dictionary::setLookupDictPathOverride(selection->path.c_str());
     dictionaryName_ = dictionaryNameFromPath(selection->path);
     dictionarySwitchLookupInProgress = true;
-    controller.startLookup(headword, false, false);
+    controller.startLookup(dictionarySwitchWord(), false, false);
   });
+}
+
+const std::string& DictionaryDefinitionActivity::dictionarySwitchWord() const {
+  return xray::isCardPath(foundLocation.folderPath) && !lookupQuery_.empty() ? lookupQuery_ : headword;
 }
 
 // ---------------------------------------------------------------------------
@@ -1300,6 +1305,7 @@ void DictionaryDefinitionActivity::loop() {
           dictionarySwitchLookupInProgress = false;
           headword = controller.getFoundWord();
           foundLocation = controller.getFoundLocation();
+          lookupQuery_ = controller.getLookupWord();
           wrapText();  // resets currentPage to 0 and loads page 0
           if (wasBackNav) {
             chain_.pop();

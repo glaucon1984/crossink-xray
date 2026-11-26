@@ -18,6 +18,7 @@ Welcome to CrossInk, a personal fork of CrossPoint Reader.
 - [Scalable Fonts (Sticky, X4 Classic, X4 Pro)](./scalable-fonts.md)
 - [Reader Features](./reader-features.md)
 - [Dictionary](./dictionary.md)
+- [X-Ray](./xray.md)
 - [Controls](./controls.md)
 - [Reading Stats Sync](./reading-stats-sync.md)
 - [Nearby File Transfer](./nearby-file-transfer.md)

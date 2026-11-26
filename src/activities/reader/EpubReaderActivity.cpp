@@ -98,6 +98,7 @@
 #include "util/BookMoveUtils.h"
 #include "util/Dictionary.h"
 #include "util/ScreenshotUtil.h"
+#include "xray/XRayBook.h"
 
 namespace {
 // The caller owns RenderLock. The main-loop idle hook cannot acquire it while
@@ -2714,6 +2715,8 @@ void EpubReaderActivity::onEnter() {
 }
 
 void EpubReaderActivity::onExit() {
+  // A lookup screen torn down with the reader never reports back to clear this.
+  xray::clearActiveBook();
   sdFontSystem.setContentSizeScales({512, 192});
   sdFontSystem.setSettingsPersistenceCallback(nullptr, nullptr);
   // Drop the scalable-family catalog retained during reading. The active font
@@ -2842,9 +2845,9 @@ void EpubReaderActivity::openReaderMenu() {
 #endif
       bookProgress, static_cast<uint32_t>(chapterPage), static_cast<uint32_t>(chapterPageCount),
       chapterPageCountEstimated, !previewActive && !currentPageFootnotes.empty(),
-      !previewActive && Dictionary::exists(epub->getCachePath().c_str()), !BOOKMARKS.getBookmarks().empty(),
-      CLIPPINGS.hasClippings(), !previewActive && BOOKMARKS.hasBookmarkForPage(bmSpine, bmProgress, bookmarkPageCount),
-      isBookCompleted,
+      !previewActive && (Dictionary::exists(epub->getCachePath().c_str()) || hasXRay()),
+      !BOOKMARKS.getBookmarks().empty(), CLIPPINGS.hasClippings(),
+      !previewActive && BOOKMARKS.hasBookmarkForPage(bmSpine, bmProgress, bookmarkPageCount), isBookCompleted,
       (SETTINGS.topReaderStatusBar.contains(ReaderStatusBarItem::TimeLeftBook) ||
        SETTINGS.topReaderStatusBar.contains(ReaderStatusBarItem::TimeLeftChapter) ||
        SETTINGS.bottomReaderStatusBar.contains(ReaderStatusBarItem::TimeLeftBook) ||
@@ -4150,6 +4153,27 @@ bool EpubReaderActivity::handleTouchDictionaryLookup() {
   return true;
 }
 
+bool EpubReaderActivity::hasXRay() {
+  if (xraySidecar == XRaySidecar::Unchecked) {
+    xraySidecar = epub && xray::bookHasSidecar(epub->getPath()) ? XRaySidecar::Present : XRaySidecar::Absent;
+  }
+  return xraySidecar == XRaySidecar::Present;
+}
+
+void EpubReaderActivity::beginXRayLookups() {
+  xray::clearActiveBook();
+  // Serialize section state and SD access with the render task.
+  RenderLock lock(*this);
+  // A footnote preview shows a page from elsewhere in the book, often its end: taking it
+  // for the reader's place would reveal everything up to there.
+  if (!epub || !section || activeFootnotePreview || !hasXRay()) return;
+  // A chapter still being laid out keeps SD handles open, and the card can refuse the
+  // files a lookup opens. The build reopens them lazily on its next chunk.
+  if (section->isBuilding()) section->releaseBuildFile();
+  xray::setActiveBook(epub, {currentSpineIndex, section->currentPage, section->estimatedTotalPages(),
+                             !section->isBuilding() && !section->isPartial()});
+}
+
 std::unique_ptr<Page> EpubReaderActivity::reloadDictionaryLookupPage(const int pageOffset) {
   if (!section || pageOffset < 0 || section->currentPage + pageOffset >= section->pageCount) return nullptr;
   // A Page is variable-sized and can reach tens of KB, so it must remain a
@@ -4230,7 +4254,9 @@ void EpubReaderActivity::openWordSelect(bool framebufferContainsPage, int initia
     requestUpdate();
     return;
   }
+  beginXRayLookups();
   startActivityForResult(std::move(wordSelect), [this](const ActivityResult& result) {
+    xray::clearActiveBook();
     if (const auto* request = std::get_if<DictionaryClippingRequest>(&result.data)) {
       resumeReadingPaceTimer("dictionary_lookup_to_clip");
       startClipSelection(request);
@@ -4428,10 +4454,12 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuAction action, const 
     case EpubReaderMenuAction::LOOKUP_HISTORY: {
       pauseReadingPaceTimer("lookup_history");
       const BookReaderSettingsData bookSettings = loadBookReaderSettingsFile(epub->getCachePath());
+      beginXRayLookups();
       startActivityForResult(std::make_unique<LookedUpWordsActivity>(renderer, mappedInput, epub->getCachePath(),
                                                                      bookSettings.dictionarySdFontFamilyName,
                                                                      bookSettings.dictionaryFontPointSize),
                              [this, returnToReaderMenu](const ActivityResult&) {
+                               xray::clearActiveBook();
                                resumeReadingPaceTimer("lookup_history_return");
                                if (returnToReaderMenu)
                                  openReaderMenu();
@@ -5669,7 +5697,7 @@ void EpubReaderActivity::executeReaderQuickAction(CrossPointSettings::LONG_PRESS
       startClipSelection();
       break;
     case CrossPointSettings::LONG_MENU_LOOKUP_WORD:
-      if (epub && Dictionary::exists(epub->getCachePath().c_str())) {
+      if (epub && (Dictionary::exists(epub->getCachePath().c_str()) || hasXRay())) {
         openWordSelect(dictionaryLookupFramebufferContainsPage);
       } else {
         drawToast(renderer, tr(STR_DICT_NO_DICT_SET));

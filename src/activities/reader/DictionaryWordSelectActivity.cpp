@@ -30,6 +30,7 @@
 #include "fontIds.h"
 #include "util/Dictionary.h"
 #include "util/DictionaryActivityUtils.h"
+#include "xray/XRayBook.h"
 
 namespace {
 
@@ -1005,7 +1006,7 @@ void DictionaryWordSelectActivity::showTouchSelectionActions(std::string phrase,
   int x = 0, y = 0;
   ignoreTouchUntilRelease_ = mappedInput.isScreenTouchHeld(x, y);
   touchSelectionActive_ = true;
-  touchLookupEnabled_ = Dictionary::exists(cachePath.c_str());
+  touchLookupEnabled_ = Dictionary::exists(cachePath.c_str()) || xray::hasActiveBook();
   forceFullRepaintOnNextRender();
   requestUpdate();
 }
@@ -1125,7 +1126,7 @@ void DictionaryWordSelectActivity::updateTouchDrag() {
   applyWordHoldAction_ = false;
   hasPendingClippingRequest_ = false;
   captureClippingRequest();
-  touchLookupEnabled_ = Dictionary::exists(cachePath.c_str());
+  touchLookupEnabled_ = Dictionary::exists(cachePath.c_str()) || xray::hasActiveBook();
   if (applyAction && ((wordHoldAction_ == CrossPointSettings::WORD_HOLD_LOOKUP && touchLookupEnabled_) ||
                       (wordHoldAction_ == CrossPointSettings::WORD_HOLD_CLIP && hasPendingClippingRequest_))) {
     lock.unlock();

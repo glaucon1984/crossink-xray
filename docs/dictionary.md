@@ -5,6 +5,8 @@ nav_order: 5
 
 # Dictionary
 
+A book with an [X-Ray](./xray.md) sidecar answers a lookup of one of its names with a card first; the dictionary answers every other word.
+
 > [!TIP]
 > For the best experience, prepare your dictionary on a computer using CrossInk's web companion tool [Inky](https://inky.crossink.dev/#dictionary-tools). It prepares the files for faster lookups. A dictionary you have not prepared also works if its `.idx` file is uncompressed: the first lookup may take longer while the reader prepares it.
 
