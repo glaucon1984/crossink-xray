@@ -6,6 +6,11 @@ const std::string& OtaUpdater::getLatestVersion() const { return latestVersion; 
 OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() { return NO_UPDATE; }
 OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback, void*, std::atomic<bool>*) { return NO_UPDATE; }
 #else
+#if !__has_include(<mbedtls/sha256.h>)
+// mbedTLS 4 (ESP-IDF 6) moved the one-shot SHA-256 API behind this opt-in. Set
+// before esp_http_client.h below can bring in mbedTLS headers without it.
+#define MBEDTLS_DECLARE_PRIVATE_IDENTIFIERS
+#endif
 #include <Arduino.h>
 #include <HalStorage.h>
 #include <Logging.h>
@@ -22,7 +27,11 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback, void*, s
 #include "OtaUpdater.h"
 #include "esp_http_client.h"
 #include "esp_ota_ops.h"
+#if __has_include(<mbedtls/sha256.h>)
 #include "mbedtls/sha256.h"
+#else
+#include <mbedtls/private/sha256.h>
+#endif
 #include "network/HttpDownloader.h"
 #include "network/WifiPowerSaveGuard.h"
 

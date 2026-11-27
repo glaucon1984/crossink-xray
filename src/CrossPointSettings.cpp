@@ -271,6 +271,8 @@ const char* CrossPointSettings::getDefaultDeviceName() {
   return "X4 Classic";
 #elif defined(FREEINK_DEVICE_EEGO_A4) && FREEINK_DEVICE_EEGO_A4
   return "Crossink EEGO A4";
+#elif defined(FREEINK_DEVICE_METALIO_EINK4_PLUS) && FREEINK_DEVICE_METALIO_EINK4_PLUS
+  return "CrossInk E-Ink 4 Plus";
 #endif
   if (BoardConfig::isSticky()) return "Sticky";
   if (BoardConfig::isX4Pro()) return "CrossInk X4 Pro";
@@ -374,7 +376,7 @@ void CrossPointSettings::validateReaderFrontButtonMapping(CrossPointSettings& se
 uint8_t CrossPointSettings::defaultUiScale() { return UI_SCALE_SMALL; }
 
 uint8_t CrossPointSettings::defaultIndexingMethod() {
-#if FREEINK_MCU_S3
+#if FREEINK_MCU_S3 || FREEINK_DEVICE_METALIO_EINK4_PLUS
   return INDEXING_INCREMENTAL;
 #else
   return INDEXING_FULL_SECTION;

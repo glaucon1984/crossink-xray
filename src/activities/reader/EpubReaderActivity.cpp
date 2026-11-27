@@ -2563,6 +2563,8 @@ void EpubReaderActivity::onEnter() {
   ensureReaderSdFontLoaded(renderer, epub.get());
   showOpeningFeedback();
   ImageBlock::clearSessionRenderFailures();
+  // Cached image pixels are panel pixels: under UI scale, larger than the laid-out box.
+  ImageBlock::setCachePixelScale(renderer.uiScale());
   ImageBlock::setExtractor(
       epub.get(),
       [](void* context, const char* source, const char* destination) {
@@ -8363,6 +8365,11 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     if (needsImageGrayscale) return displayMonochromePage();
     // A combined driver has not painted this page yet. Complete its B/W fallback
     // while the live framebuffer still contains the intact page.
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+    // The EPDiy driver only stages a combined base and paints nothing on
+    // cleanup, so show the page in black and white here.
+    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+#endif
     renderer.cleanupGrayscaleWithFrameBuffer();
   }
 
@@ -8495,6 +8502,10 @@ void EpubReaderActivity::drawClippingHighlights(const Page& page, const int font
   // Add only the ink dots of the light-gray marker. Painting the spaces
   // between dots white would erase ruled lines and neighboring descenders.
   const auto drawMarker = [&](int x, int y, int width, int height) {
+    // The dots are panel pixels: under UI scale, dot the box at physical
+    // resolution so the marker keeps its tone (as fillRectDither does).
+    renderer.physicalRect(x, y, width, height);
+    const GfxRenderer::PhysicalScope physical(renderer);
     const int right = std::min(x + width, renderer.getScreenWidth());
     const int bottom = std::min(y + height, renderer.getScreenHeight());
     const int left = (std::max(0, x) + 1) & ~1;
@@ -9158,6 +9169,7 @@ bool EpubReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, Gf
 
   {
     GfxRenderer::FrameBufferLoan loan(renderer);
+    ImageBlock::setCachePixelScale(renderer.uiScale());
     ImageBlock::setExtractor(
         epub.get(),
         [](void* context, const char* source, const char* destination) {

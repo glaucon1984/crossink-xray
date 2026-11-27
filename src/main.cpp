@@ -82,6 +82,10 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include <esp_sleep.h>
 #include <esp_system.h>
 #endif
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+#include <WiFi.h>
+#include <esp_wifi.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -120,6 +124,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include "activities/settings/OtaUpdateActivity.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "components/UITheme.h"
+#include "components/icons/hiResIcons.h"
 #include "components/icons/tablerFilledIcons.h"
 #include "fontIds.h"
 #include "network/UsbSerialFileTransfer.h"
@@ -163,8 +168,14 @@ constexpr unsigned long X4PRO_HOME_KEY_DOUBLE_TAP_MS = 300;
 
 struct QuickLockBadgeBackdrop {
   static constexpr int SIZE = 40;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // SIZE is in UI units: at the Plus's 1.5x UI scale the square is 60 panel
+  // pixels (61 with rounding), which straddle at most nine bytes per row.
+  static constexpr size_t MAX_BYTES = 10 * 64;
+#else
   // A 40 px square can straddle at most six 1-bit framebuffer bytes per row.
   static constexpr size_t MAX_BYTES = 6 * SIZE;
+#endif
 
   std::array<uint8_t, MAX_BYTES> pixels{};
   int x = 0;
@@ -243,17 +254,45 @@ EpdFont bitter16BoldItalicFont(&bitter_16_bolditalic);
 EpdFontFamily bitter16FontFamily(&bitter16RegularFont, &bitter16BoldFont, &bitter16ItalicFont, &bitter16BoldItalicFont);
 
 #endif
-EpdFont smallFont(&inter_8_regular);
+// Boards with a UI scale draw the UI faces from 2-bit data. A 1.5x board has
+// the faces at their drawn sizes (12, 15 and 18 pt); another scale gets the
+// 8, 10 and 12 pt faces scaled at runtime (GfxRenderer::insertUiFont).
+// Unscaled boards keep CrossInk's 1-bit Inter faces; the faces a build does not
+// pick are dropped by the linker. The scaled faces are CrossPoint's Ubuntu ones:
+// CrossInk has no 2-bit Inter faces at the scaled sizes.
+#include <builtinFonts/ubuntu_10_bold_2bit.h>
+#include <builtinFonts/ubuntu_10_regular_2bit.h>
+#include <builtinFonts/ubuntu_12_bold_2bit.h>
+#include <builtinFonts/ubuntu_12_regular_2bit.h>
+#include <builtinFonts/ubuntu_15_bold_2bit.h>
+#include <builtinFonts/ubuntu_15_regular_2bit.h>
+#include <builtinFonts/ubuntu_18_bold_2bit.h>
+#include <builtinFonts/ubuntu_18_regular_2bit.h>
+#include <builtinFonts/ubuntu_8_regular_2bit.h>
+#ifdef SIMULATOR
+// The simulator's board profiles carry no UI scale.
+constexpr bool kScaledUi = false;
+constexpr bool kNativeUiFaces = false;
+#else
+constexpr bool kScaledUi = BoardConfig::DEFAULT_DEVICE.uiScale != 1.0f;
+constexpr bool kNativeUiFaces = BoardConfig::DEFAULT_DEVICE.uiScale == 1.5f;
+#endif
+
+EpdFont smallFont(kNativeUiFaces ? &ubuntu_12_regular_2bit : kScaledUi ? &ubuntu_8_regular_2bit : &inter_8_regular);
 EpdFontFamily smallFontFamily(&smallFont);
 
 const EpdFont uiSymbols10Font(&ui_symbols_10);
 
-EpdFont ui10RegularFont(&inter_10_regular);
-EpdFont ui10BoldFont(&inter_10_bold);
+EpdFont ui10RegularFont(kNativeUiFaces ? &ubuntu_15_regular_2bit
+                        : kScaledUi    ? &ubuntu_10_regular_2bit
+                                       : &inter_10_regular);
+EpdFont ui10BoldFont(kNativeUiFaces ? &ubuntu_15_bold_2bit : kScaledUi ? &ubuntu_10_bold_2bit : &inter_10_bold);
 EpdFontFamily ui10FontFamily(&ui10RegularFont, &ui10BoldFont, nullptr, nullptr, &uiSymbols10Font);
 
-EpdFont ui12RegularFont(&inter_12_regular);
-EpdFont ui12BoldFont(&inter_12_bold);
+EpdFont ui12RegularFont(kNativeUiFaces ? &ubuntu_18_regular_2bit
+                        : kScaledUi    ? &ubuntu_12_regular_2bit
+                                       : &inter_12_regular);
+EpdFont ui12BoldFont(kNativeUiFaces ? &ubuntu_18_bold_2bit : kScaledUi ? &ubuntu_12_bold_2bit : &inter_12_bold);
 EpdFontFamily ui12FontFamily(&ui12RegularFont, &ui12BoldFont, nullptr, nullptr, &uiSymbols10Font);
 
 const char* resetReasonName(const esp_reset_reason_t reason) {
@@ -381,7 +420,14 @@ constexpr uint32_t NETWORK_RENDER_TASK_STACK_BYTES = 8192;
 // FreeType's anti-aliased rasterizer reserves a 16 KiB scratch pool on its
 // caller's stack. Scalable fonts are S3-only, so leave C3's constrained reader
 // stack unchanged and give S3 reader renders room for their normal call frames.
-constexpr uint32_t READER_RENDER_TASK_STACK_BYTES = FREEINK_MCU_S3 ? 24576 : 16384;
+// The ESP32-S31 (Metalio E-Ink 4 Plus) builds scalable fonts too and has the
+// same PSRAM-class memory, so it takes the S3 sizes.
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+constexpr bool kLargeRenderStacks = true;
+#else
+constexpr bool kLargeRenderStacks = FREEINK_MCU_S3;
+#endif
+constexpr uint32_t READER_RENDER_TASK_STACK_BYTES = kLargeRenderStacks ? 24576 : 16384;
 
 // How the device is coming back to life, resolved once at boot. Both resume
 // flows suppress the splash and leave the panel holding its pre-boot frame; a
@@ -917,6 +963,17 @@ bool executeX4ProHomeButtonAction(const uint8_t action,
   return true;
 }
 
+// Clock for the Home-key tap timers. The Metalio boards buffer touch and replay
+// it with capture times after a UI stall, so their double-tap window runs on
+// the touch frame clock; every other board keeps millis().
+unsigned long homeKeyGestureTime() {
+#if !defined(SIMULATOR) && (FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS)
+  return gpio.touchFrameTime();
+#else
+  return millis();
+#endif
+}
+
 bool wasX4ProHomeKeyTapped() {
 #ifdef SIMULATOR
   return simulatorHomeKeyInput.wasTapped();
@@ -945,6 +1002,8 @@ bool handleX4ProHomeKeyQuickLockUnlock() {
   if (!mappedInputManager.hasHomeKey()) {
     return false;
   }
+  // A screen change discarded the buffered touch a pending tap belonged to.
+  if (mappedInputManager.consumeHomeGestureReset()) x4ProHomeKeyTapPending = false;
 
   const QuickLockTrigger trigger = buttonShortcutController.quickLockTrigger();
   if (trigger == QuickLockTrigger::HomeTap) {
@@ -957,7 +1016,7 @@ bool handleX4ProHomeKeyQuickLockUnlock() {
     return false;
   }
 
-  const unsigned long now = millis();
+  const unsigned long now = homeKeyGestureTime();
   if (x4ProHomeKeyTapPending && now - lastX4ProHomeKeyTapAt > X4PRO_HOME_KEY_DOUBLE_TAP_MS) {
     x4ProHomeKeyTapPending = false;
   }
@@ -978,6 +1037,8 @@ bool handleX4ProHomeKeyShortcuts() {
   if (!mappedInputManager.hasHomeKey()) {
     return false;
   }
+  // A screen change discarded the buffered touch a pending tap belonged to.
+  if (mappedInputManager.consumeHomeGestureReset()) x4ProHomeKeyTapPending = false;
 
   // A modal owns Home too. Clear a pending single tap so a gesture started
   // while Quick Actions is open cannot fire after the popup closes.
@@ -1007,7 +1068,7 @@ bool handleX4ProHomeKeyShortcuts() {
     return false;
   }
 
-  const unsigned long now = millis();
+  const unsigned long now = homeKeyGestureTime();
   bool completedPendingTap = false;
   if (x4ProHomeKeyTapPending && now - lastX4ProHomeKeyTapAt > X4PRO_HOME_KEY_DOUBLE_TAP_MS) {
     // A single-tap action must wait briefly so the reader does not navigate
@@ -1366,9 +1427,21 @@ void setupDisplayAndFonts(const bool seamless, const bool loadReaderResources, c
   renderer.insertFont(BITTER_14_FONT_ID, bitter14FontFamily.withSize(BITTER_10_FONT_ID, 14));
   renderer.insertFont(BITTER_16_FONT_ID, bitter16FontFamily.withSize(BITTER_10_FONT_ID, 16));
 #endif
-  renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
-  renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
-  renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
+#if CROSSPOINT_HIRES_UI_ICONS
+  renderer.setHiResIcons(kHiResIcons, sizeof(kHiResIcons) / sizeof(kHiResIcons[0]));
+#endif
+  // UI faces follow the board's UI scale; reader fonts keep their own sizes.
+  // Native-size faces and unscaled boards register the face as it is; any
+  // other scale has the renderer scale the 8, 10 and 12 pt faces at runtime.
+  if (kScaledUi && !kNativeUiFaces) {
+    renderer.insertUiFont(UI_10_FONT_ID, ui10FontFamily);
+    renderer.insertUiFont(UI_12_FONT_ID, ui12FontFamily);
+    renderer.insertUiFont(SMALL_FONT_ID, smallFontFamily);
+  } else {
+    renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
+    renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
+    renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
+  }
   // Network screens can return Home without another reboot. Keep the lookup
   // callback available for the next reader, without loading font data here.
   sdFontSystem.begin(renderer, loadReaderResources);
@@ -1384,6 +1457,16 @@ void setup() {
   SimulatorLifecycle::restoreSilentRebootToken(silentRebootMagic, silentRebootTarget, silentRebootPayload);
 #endif
   BoardConfig::holdPowerRails();
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // A deep-sleep wake is the power-off fallback (the Plus's only deep sleep),
+  // woken by the expander's INT, which any key or the accelerometer can pull.
+  // Unless the power key is held, sleep again now: before the rest of setup, so
+  // a short press is still down, and without repeating the power-off pulses.
+  if (BoardConfig::isMetalioEInk4Plus() && esp_reset_reason() == ESP_RST_DEEPSLEEP &&
+      !freeink::metalioplus::powerKeyHeld()) {
+    powerManager.sleepOnExpanderKey();
+  }
+#endif
 
   const esp_reset_reason_t rawResetReason = esp_reset_reason();
   if (rawResetReason != ESP_RST_DEEPSLEEP &&
@@ -1447,7 +1530,7 @@ void setup() {
   // Network screens need the reader-sized render stack on S3, including OTA
   // and KOReader Auth after their Wi-Fi child completes. C3 retains the smaller
   // network stack to preserve internal RAM.
-  const bool useReaderRenderStack = !isNetworkResume || FREEINK_MCU_S3;
+  const bool useReaderRenderStack = !isNetworkResume || kLargeRenderStacks;
   silentRebootMagic = 0;
   silentRebootTarget = 0;
   silentRebootPayload = 0;
@@ -1468,11 +1551,27 @@ void setup() {
 #if FREEINK_DEVICE_PICCO
   powerManager.restoreBatteryAfterSleep(usbSleepWake);
 #endif
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The AP dropped the S31 for missing ACKs (802.11 reason 34) seconds after
+  // joining and NTP replies went missing. Alongside the profile's 15 dBm TX cap
+  // (applied in HalWifi's esp_wifi_start wrapper): no modem sleep from station
+  // start and 802.11b/g/n only (the S31's 11ax runs on a pre-release driver).
+  // Set before the station connects.
+  WiFi.onEvent(
+      [](arduino_event_id_t, arduino_event_info_t) {
+        esp_err_t err = esp_wifi_set_ps(WIFI_PS_NONE);
+        if (err != ESP_OK) LOG_ERR("WIFI", "Disabling power save failed: %d", err);
+        err = esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N);
+        if (err != ESP_OK) LOG_ERR("WIFI", "Limiting to 802.11b/g/n failed: %d", err);
+      },
+      ARDUINO_EVENT_WIFI_STA_START);
+#endif
 
   const auto wakeupReason = usbSleepWake ? HalGPIO::WakeupReason::PowerButton : gpio.getWakeupReason();
 #ifndef SIMULATOR
   const bool shortPressWakes = readWakeShortPressFromNvs();
-  if (wakeupReason == HalGPIO::WakeupReason::PowerButton && !usbSleepWake &&
+  // The Metalio Plus boots after its power key is released, so it skips the check.
+  if (wakeupReason == HalGPIO::WakeupReason::PowerButton && !usbSleepWake && !BoardConfig::isMetalioEInk4Plus() &&
       !(FREEINK_DEVICE_PICCO && gpio.isUsbConnected()) &&
       !gpio.verifyPowerButtonWakeup(shortPressWakes, CrossPointSettings::POWER_BUTTON_LONG_PRESS_MS)) {
     LOG_DBG("MAIN", "Power-button wake not held through verification, sleeping");

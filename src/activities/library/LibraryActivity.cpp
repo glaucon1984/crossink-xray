@@ -1550,14 +1550,17 @@ bool LibraryActivity::loadGridCover(const int row) {
   if (!recent || recent->coverState == RecentBook::CoverState::Missing) return false;
   if (!FsHelpers::hasEpubExtension(book.path) && !FsHelpers::hasXtcExtension(book.path)) return false;
   const std::string thumbPath = UITheme::getCoverThumbPath(recent->coverBmpPath, gridCoverWidth, gridCoverHeight);
-  if (hasValidGridThumb(thumbPath, gridCoverWidth, gridCoverHeight)) return false;
+  if (hasValidGridThumb(thumbPath, UITheme::coverThumbPixels(gridCoverWidth),
+                        UITheme::coverThumbPixels(gridCoverHeight)))
+    return false;
   if (FsHelpers::hasEpubExtension(book.path)) {
     Epub epub(book.path, "/.crosspoint");
     if (!epub.load(true, true, Epub::XLocationLoadMode::Skip)) {
       LOG_ERR("LIB", "Cannot load EPUB cover for %s", book.path.c_str());
       return false;
     }
-    if (epub.generateThumbBmp(gridCoverWidth, gridCoverHeight, &renderer, SETTINGS.getReaderFontId())) {
+    if (epub.generateThumbBmp(UITheme::coverThumbPixels(gridCoverWidth), UITheme::coverThumbPixels(gridCoverHeight),
+                              &renderer, SETTINGS.getReaderFontId())) {
       if (!RECENT_BOOKS.updateBook(book.path, recent->title, recent->author, epub.getThumbBmpPath(),
                                    recent->coverState))
         LOG_ERR("LIB", "Cannot update EPUB cover path for %s", book.path.c_str());
@@ -1574,7 +1577,8 @@ bool LibraryActivity::loadGridCover(const int row) {
     LOG_ERR("LIB", "Cannot load XTC cover for %s", book.path.c_str());
     return false;
   }
-  if (!xtc.generateThumbBmp(gridCoverWidth, gridCoverHeight)) return false;
+  if (!xtc.generateThumbBmp(UITheme::coverThumbPixels(gridCoverWidth), UITheme::coverThumbPixels(gridCoverHeight)))
+    return false;
   if (!RECENT_BOOKS.updateBook(book.path, recent->title, recent->author, xtc.getThumbBmpPath(), recent->coverState))
     LOG_ERR("LIB", "Cannot update XTC cover path for %s", book.path.c_str());
   return true;

@@ -124,6 +124,19 @@ void MappedInputManager::setMenuMode(const bool enabled) {
                           std::memory_order_relaxed);
 }
 
+void MappedInputManager::discardBufferedTouch() const {
+#if !defined(SIMULATOR) && CROSSINK_APP_CAP_TOUCH && (FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS)
+  gpio.discardBufferedTouch();
+  // The Home double-tap state lives in main.cpp; it drops its pending tap on
+  // the next frame. Touch-derived state kept here goes now: the SDK ignores the
+  // inherited contact until it lifts, so its release never arrives to clear it.
+  homeGestureResetPending = true;
+  deferredHomeGesture = false;
+  touchHeldOverrideValid = false;
+  suppressTouchTap = false;
+#endif
+}
+
 void MappedInputManager::update() const {
   gpio.update();
   expireReleaseSuppressions();
@@ -371,6 +384,16 @@ bool MappedInputManager::wasCompletedMultiTouchRotation(CompletedRotation& rotat
   rotation.durationMs = source.durationMs;
   renderer.tapToLogical(source.nxCenter, source.nyCenter, rotation.centerX, rotation.centerY);
   return true;
+}
+
+bool MappedInputManager::wasPinch(float& scale) const {
+#ifdef SIMULATOR
+  (void)scale;
+  return false;
+#else
+  // Same gate as the other multi-touch gestures: Disable Touchscreen covers it.
+  return touchInputEnabled() && gpio.wasPinch(scale);
+#endif
 }
 
 bool MappedInputManager::isHomeButtonLockedInReader() const {

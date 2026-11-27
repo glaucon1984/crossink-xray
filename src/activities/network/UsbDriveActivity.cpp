@@ -165,7 +165,16 @@ void UsbDriveActivity::render(RenderLock&&) {
     const auto labels = mappedInput.mapLabels(mappedInput.withBackArrow(tr(STR_BACK)), "", "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   }
-  renderer.displayBuffer(screenTransitionRefresh.modeFor(0));
+  auto refreshMode = screenTransitionRefresh.modeFor(0);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The connected message replaces the waiting one in the same place, and a fast refresh left the
+  // old anti-aliased text half drawn under it (Metalio Plus): that one change gets a full refresh.
+  // A half refresh did not finish while the host held the drive.
+  const bool connected = !preparing && !startFailed && !forcedDisconnectRequested &&
+                         (state == State::Connected || state == State::Accessed);
+  if (BoardConfig::isMetalioEInk4Plus() && connected) refreshMode = HalDisplay::FULL_REFRESH;
+#endif
+  renderer.displayBuffer(refreshMode);
 }
 
 void UsbDriveActivity::renderMessage(const char* message, const char* detail) const {

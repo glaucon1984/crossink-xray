@@ -55,8 +55,9 @@ bool HomeCoverCache::paint(fui::Rect rect, size_t index, const std::string& path
   if (!path.empty() && Storage.openFileForRead("HOME", path, coverFile)) {
     if (coverBitmap.parseHeaders() == BmpReaderError::Ok && coverBitmap.rewindToData() == BmpReaderError::Ok &&
         coverBitmap.getWidth() > 0 && coverBitmap.getHeight() > 0) {
-      const int width = coverBitmap.getWidth();
-      const int height = coverBitmap.getHeight();
+      // The thumbnail's pixels are physical; lay it out in the slot's units.
+      const int width = renderer.bitmapWidth(coverBitmap);
+      const int height = renderer.bitmapHeight(coverBitmap);
       const float cropX = width > rect.width ? 1.0f - static_cast<float>(rect.width) / width : 0.0f;
       const float cropY = height > rect.height ? 1.0f - static_cast<float>(rect.height) / height : 0.0f;
       const int x = rect.x + std::max(0, (rect.width - width) / 2);

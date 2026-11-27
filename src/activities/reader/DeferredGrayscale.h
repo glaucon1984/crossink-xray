@@ -76,6 +76,11 @@ bool displayDeferredGrayscale(GfxRenderer& renderer, int& pagesUntilFullRefresh,
     renderer.copyGrayscalePlanes(lsb.get(), msb.get());
     renderer.displayGrayBuffer();
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The EPDiy driver only stages a combined base and paints nothing on
+  // cleanup: with the gray pass dropped, show the page in black and white.
+  if (!ok && combined) renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+#endif
   renderer.cleanupGrayscaleWithFrameBuffer();
   return true;
 }

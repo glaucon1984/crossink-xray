@@ -69,6 +69,8 @@ enum class XtchRenderPass { Base, Lsb, Msb };
 
 bool streamXtchRenderPass(const Xtc& xtc, const uint32_t pageIndex, const uint16_t pageWidth, const uint16_t pageHeight,
                           GfxRenderer& renderer, const XtchRenderPass pass) {
+  // XTC pages are rendered for the panel: draw them in physical pixels.
+  const GfxRenderer::PhysicalScope physical(renderer);
   const size_t planeSize = (static_cast<size_t>(pageWidth) * pageHeight + 7) / 8;
   const size_t colBytes = (pageHeight + 7) / 8;
   const xtc::XtcError error =
@@ -180,8 +182,11 @@ void XtcReaderActivity::onExit() {
   // can display the cover on the very first render without a loading popup.
   if (xtc &&
       static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::LYRA_CAROUSEL) {
-    xtc->generateThumbBmp(LyraCarouselTheme::kCenterCoverW, LyraCarouselTheme::kCenterCoverH);
-    xtc->generateThumbBmp(LyraCarouselTheme::kSideCoverW, LyraCarouselTheme::kSideCoverH);
+    // Thumbs are generated at physical pixels: the theme's size times the board's UI scale.
+    xtc->generateThumbBmp(static_cast<uint16_t>(UITheme::coverThumbPixels(LyraCarouselTheme::kCenterCoverW)),
+                          static_cast<uint16_t>(UITheme::coverThumbPixels(LyraCarouselTheme::kCenterCoverH)));
+    xtc->generateThumbBmp(static_cast<uint16_t>(UITheme::coverThumbPixels(LyraCarouselTheme::kSideCoverW)),
+                          static_cast<uint16_t>(UITheme::coverThumbPixels(LyraCarouselTheme::kSideCoverH)));
   }
 
   xtc.reset();
@@ -1517,17 +1522,22 @@ void XtcReaderActivity::renderPage(const uint32_t pageToRender) {
   // 1-bit mode: 8 pixels per byte, MSB first
   const size_t srcRowBytes = (pageWidth + 7) / 8;  // 60 bytes for 480 width
 
-  for (uint16_t srcY = 0; srcY < maxSrcY; srcY++) {
-    const size_t srcRowStart = srcY * srcRowBytes;
+  {
+    // XTC pages are rendered for the panel: draw them in physical pixels. The
+    // status bar overlays below stay in the UI's units.
+    const GfxRenderer::PhysicalScope physical(renderer);
+    for (uint16_t srcY = 0; srcY < maxSrcY; srcY++) {
+      const size_t srcRowStart = srcY * srcRowBytes;
 
-    for (uint16_t srcX = 0; srcX < pageWidth; srcX++) {
-      // Read source pixel (MSB first, bit 7 = leftmost pixel)
-      const size_t srcByte = srcRowStart + srcX / 8;
-      const size_t srcBit = 7 - (srcX % 8);
-      const bool isBlack = !((pageBuffer[srcByte] >> srcBit) & 1);  // XTC: 0 = black, 1 = white
+      for (uint16_t srcX = 0; srcX < pageWidth; srcX++) {
+        // Read source pixel (MSB first, bit 7 = leftmost pixel)
+        const size_t srcByte = srcRowStart + srcX / 8;
+        const size_t srcBit = 7 - (srcX % 8);
+        const bool isBlack = !((pageBuffer[srcByte] >> srcBit) & 1);  // XTC: 0 = black, 1 = white
 
-      if (isBlack) {
-        renderer.drawPixel(srcX, srcY, true);
+        if (isBlack) {
+          renderer.drawPixel(srcX, srcY, true);
+        }
       }
     }
   }
@@ -1630,6 +1640,8 @@ bool XtcReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, Gfx
 
   renderer.clearScreen();
 
+  // XTC pages are rendered for the panel: draw them in physical pixels.
+  const GfxRenderer::PhysicalScope physical(renderer);
   if (bitDepth == 2) {
     // 2-bit XTH: draw all non-white pixels as black (BW pass only)
     const size_t planeSize = (static_cast<size_t>(pageWidth) * pageHeight + 7) / 8;

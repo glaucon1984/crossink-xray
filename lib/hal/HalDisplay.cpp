@@ -260,6 +260,13 @@ bool HalDisplay::shouldSkipImageBlanking() const {
 
 bool HalDisplay::supportsStripGrayscale() const { return einkDisplay.supportsStripGrayscale(); }
 
+#if CROSSPOINT_GRAY_UI
+bool HalDisplay::displayGray16Image(const uint8_t* levels, bool fast) {
+  HalSpiBus::Lock spiLock;
+  return einkDisplay.displayGray16Image(levels, true, fast);
+}
+#endif
+
 const char* HalDisplay::getControllerName() const { return einkDisplay.getControllerName(); }
 
 const char* HalDisplay::getPanelName() const { return einkDisplay.getPanelName(); }

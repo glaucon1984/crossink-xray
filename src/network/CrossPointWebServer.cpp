@@ -887,6 +887,12 @@ void CrossPointWebServer::handleStatus() const {
   doc["device"] = BoardConfig::ACTIVE.name;
 #endif
 #endif
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Portrait short x long edge, so the EPUB optimizer can size images for
+  // panels it has no built-in profile for.
+  doc["screenWidth"] = std::min(BoardConfig::ACTIVE.displayWidth, BoardConfig::ACTIVE.displayHeight);
+  doc["screenHeight"] = std::max(BoardConfig::ACTIVE.displayWidth, BoardConfig::ACTIVE.displayHeight);
+#endif
 
   char snBuf[33] = {0};
   bool valid = false;

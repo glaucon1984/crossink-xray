@@ -110,8 +110,18 @@ class MappedInputManager {
   // opened it.
   bool isPhysicalPressed(Button button) const;
   const GfxRenderer& getRenderer() const { return renderer; }
+  // Ownership changed: queued touches must not activate the incoming screen.
+  // Only boards with buffered touch (Metalio) have anything to discard.
+  void discardBufferedTouch() const;
   enum class RowTouch : uint8_t { None, Down, Tap };
 #if CROSSINK_APP_CAP_TOUCH
+  // True once after discardBufferedTouch() dropped input: Home-key gesture
+  // state kept outside this class (main.cpp's pending single tap) goes with it.
+  bool consumeHomeGestureReset() const {
+    const bool pending = homeGestureResetPending;
+    homeGestureResetPending = false;
+    return pending;
+  }
   bool hasTouch() const;
   bool hasTouchHardware() const;
   // Multi-touch follows the same touch gate as all other screen input,
@@ -120,6 +130,8 @@ class MappedInputManager {
   bool getTwoFingerTouch(int& x1, int& y1, int& x2, int& y2) const;
   bool wasCompletedMultiTouchSwipe(CompletedSwipe& swipe) const;
   bool wasCompletedMultiTouchRotation(CompletedRotation& rotation) const;
+  // Two-finger pinch on release (multi-touch boards): scale < 1 in, > 1 out.
+  bool wasPinch(float& scale) const;
   // Report a side-band drag while held and once on release/cancellation.
   bool getEdgeSlideProgress(EdgeSlideProgress& progress);
   void resetEdgeSlide() { edgeSlideSide = EdgeSlide::None; }
@@ -193,12 +205,14 @@ class MappedInputManager {
   // Reader-menu shortcut: a long press of the capacitive home key.
   bool wasReaderMenuHold() const;
 #else
+  constexpr bool consumeHomeGestureReset() const { return false; }
   constexpr bool hasTouch() const { return false; }
   constexpr bool hasTouchHardware() const { return false; }
   constexpr bool supportsMultiTouch() const { return false; }
   constexpr bool getTwoFingerTouch(int&, int&, int&, int&) const { return false; }
   constexpr bool wasCompletedMultiTouchSwipe(CompletedSwipe&) const { return false; }
   constexpr bool wasCompletedMultiTouchRotation(CompletedRotation&) const { return false; }
+  constexpr bool wasPinch(float&) const { return false; }
   constexpr bool getEdgeSlideProgress(EdgeSlideProgress&) { return false; }
   constexpr void resetEdgeSlide() {}
   constexpr bool hasHomeKey() const { return false; }
@@ -312,6 +326,7 @@ class MappedInputManager {
 #if CROSSINK_APP_CAP_TOUCH
   mutable bool suppressTouchTap = false;
   mutable bool deferredHomeGesture = false;
+  mutable bool homeGestureResetPending = false;
 #endif
 #ifdef SIMULATOR
   std::array<bool, BUTTON_COUNT> simulatorPressed{};

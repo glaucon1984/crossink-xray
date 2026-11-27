@@ -518,7 +518,14 @@ void ActivityManager::renderTaskLoop() {
 #if FREEINK_DEVICE_PICCO && CROSSINK_BATTERY_DIAG_LOG
       BatteryDiagnosticLog::beginDisplayFrame();
 #endif
+#if CROSSPOINT_GRAY_UI
+      // Frames this render shows go out as 16-level images.
+      const bool grayFrame = currentActivity->wantsGrayFrame() && renderer.beginGrayFrame();
+#endif
       currentActivity->render(std::move(lock));
+#if CROSSPOINT_GRAY_UI
+      if (grayFrame) renderer.endGrayFrame();
+#endif
 #if FREEINK_DEVICE_PICCO && CROSSINK_BATTERY_DIAG_LOG
       BatteryDiagnosticLog::finishDisplayFrame();
 #endif
@@ -654,6 +661,7 @@ void ActivityManager::processPendingActivities() {
         continue;
       }
 
+      mappedInput.discardBufferedTouch();
       const bool closedFrontlightPanel = currentActivity->name == "FrontlightPanel";
       ActivityResult pendingResult = std::move(currentActivity->result);
       if (afterReturnActivity && currentActivity.get() == afterReturnOwner) {
@@ -747,6 +755,7 @@ void ActivityManager::processPendingActivities() {
         // Move current activity to stack
         stackActivities.push_back(std::move(currentActivity));
       }
+      mappedInput.discardBufferedTouch();
       pendingAction = PendingAction::None;
       currentActivity = std::move(pendingActivity);
       enteringActivity = true;
@@ -967,6 +976,7 @@ void ActivityManager::replaceActivity(std::unique_ptr<Activity>&& newActivity) {
   } else {
     // No current activity, safe to launch immediately
     TouchRegistry::getInstance().clear();
+    mappedInput.discardBufferedTouch();
     {
       RenderLock lock;
       currentActivity = std::move(newActivity);
@@ -1213,7 +1223,24 @@ void ActivityManager::goToFullScreenMessage(StrId title, StrId message) {
   replaceActivity(std::make_unique<FullScreenMessageActivity>(renderer, mappedInput, title, message));
 }
 
-void ActivityManager::goHome(HomeMenuItem initialMenuItem, const HalDisplay::RefreshMode initialRefreshMode) {
+void ActivityManager::goHome(HomeMenuItem initialMenuItem, HalDisplay::RefreshMode initialRefreshMode) {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Leaving a book: its anti-aliased greys and the fast page turns before them
+  // leave traces that a changed-pixels-only update keeps, so draw Home clean
+  // (every pixel), as the vendor firmware does on a screen change from greys.
+  // Screens opened from the book (menu, footnotes, dictionary, clip selection)
+  // sit on the stack above the reader, so look through it. Matches the reader
+  // activity names "EpubReader" and "XtcReader", and CrossInk's separate
+  // "TxtReader", whose pages are anti-aliased the same way.
+  if (BoardConfig::isMetalioEInk4Plus() && initialRefreshMode == HalDisplay::FAST_REFRESH) {
+    const auto isReader = [](const Activity* a) {
+      return a && (a->name == "EpubReader" || a->name == "XtcReader" || a->name == "TxtReader");
+    };
+    bool fromBook = isReader(currentActivity.get());
+    for (const auto& a : stackActivities) fromBook = fromBook || isReader(a.get());
+    if (fromBook) initialRefreshMode = HalDisplay::HALF_REFRESH;
+  }
+#endif
   std::string initialBookPath;
   if (returningHomeThroughSettings) {
     initialBookPath = std::move(preferredHomeBookPath);
@@ -1542,6 +1569,15 @@ RequestUpdateResult ActivityManager::requestUpdateAndWait() {
 RenderLock::RenderLock(const Mode mode) {
   isLocked = xSemaphoreTake(activityManager.renderingMutex, mode == Mode::Try ? 0 : portMAX_DELAY) == pdTRUE;
   assert(mode == Mode::Try || isLocked);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The Plus's panel stream underruns below 320 MHz (HalPowerManager::begin).
+  // The render task holds a power Lock for its frames; a blocking lock taken
+  // anywhere else may be a direct draw (popup, screenshot, Quick Lock badge,
+  // sleep screen), so leave the idle clock before it starts. The main loop
+  // cannot lower the clock again under this lock: it only does so at the end
+  // of loop(), on the main task, after its own Try lock has succeeded.
+  if (mode != Mode::Try && BoardConfig::isMetalioEInk4Plus()) powerManager.setPowerSaving(false);
+#endif
 }
 
 RenderLock::RenderLock([[maybe_unused]] Activity&, const Mode mode) : RenderLock(mode) {}

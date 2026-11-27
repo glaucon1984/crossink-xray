@@ -174,15 +174,79 @@ void HalGPIO::begin() {
   }
 #endif
   inputMgr.begin();
+#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (!inputMgr.beginBufferedTouch()) LOG_ERR("GPIO", "Touch sampler unavailable; using main-loop polling");
+#endif
   InputWake::begin();
 }
 
-bool HalGPIO::waitForInput(const uint32_t timeoutMs) { return InputWake::wait(timeoutMs, inputMgr); }
-void HalGPIO::startButtonCapture() { InputWake::startCapture(); }
+#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS
+namespace {
+// The Metalio boards read their keys through an I2C expander and their touch
+// panel by polling, and the bezel page keys arrive in touch frames. InputWake's
+// button capture runs a second, touch-less decoder on GPIO edges, which would
+// see none of those, so these boards keep the SDK's own decoder on the main
+// loop (as CrossPoint does) with the SDK's buffered touch sampler behind it.
+bool usesMainLoopInputDecoder() { return BoardConfig::isMetalioEInk4() || BoardConfig::isMetalioEInk4Plus(); }
+}  // namespace
+
+bool HalGPIO::rawInputActive() {
+  if (inputMgr.isPowerButtonPhysicallyPressed()) return true;
+  if (inputMgr.touchContactPending()) return true;
+  // XteinkAdcLadder profiles hold ladder button numbers in these fields, not GPIOs.
+  if (BoardConfig::ACTIVE.inputStyle != BoardConfig::InputStyle::XteinkAdcLadder) {
+    const int8_t pins[] = {BoardConfig::ACTIVE.input.back, BoardConfig::ACTIVE.input.confirm,
+                           BoardConfig::ACTIVE.input.left, BoardConfig::ACTIVE.input.right,
+                           BoardConfig::ACTIVE.input.up,   BoardConfig::ACTIVE.input.down};
+    for (const int8_t pin : pins) {
+      if (pin >= 0 && digitalRead(pin) == LOW) return true;
+    }
+  }
+  return inputMgr.isAdcLadderPhysicallyPressed();
+}
+#endif
+
+bool HalGPIO::waitForInput(const uint32_t timeoutMs) {
+#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (usesMainLoopInputDecoder()) {
+    // update() skipped its debounce re-poll to keep a touch event (see there),
+    // or a key changed since: wait the debounce out and poll again at once.
+    if (inputMgr.isDebouncePending()) {
+      delay(BUTTON_DEBOUNCE_REPOLL_MS);
+      return true;
+    }
+    // Sleep in short slices and end the wait as soon as a key contact closes
+    // or the touch sampler has a contact queued (CrossPoint's idle loop).
+    constexpr uint32_t RAW_POLL_SLICE_MS = 10;
+    const uint32_t startedAt = millis();
+    for (;;) {
+      const uint32_t elapsed = millis() - startedAt;
+      const uint32_t remaining = elapsed < timeoutMs ? timeoutMs - elapsed : 0;
+      if (InputWake::wait(std::min(RAW_POLL_SLICE_MS, remaining), inputMgr)) return true;
+      if (rawInputActive()) return true;
+      if (remaining <= RAW_POLL_SLICE_MS) return false;
+    }
+  }
+#endif
+  return InputWake::wait(timeoutMs, inputMgr);
+}
+
+void HalGPIO::startButtonCapture() {
+#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (usesMainLoopInputDecoder()) return;
+#endif
+  InputWake::startCapture();
+}
 void HalGPIO::stopButtonCapture() { InputWake::stopCapture(); }
 uint32_t HalGPIO::buttonSampleTime() const { return InputWake::capturing() ? buttonFrame.timestamp : millis(); }
 
-bool HalGPIO::hasPendingButtonInput() const { return InputWake::hasPendingButtons() || inputMgr.isDebouncePending(); }
+bool HalGPIO::hasPendingButtonInput() const {
+#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Touch queued by the sampler counts as pending input for optional work.
+  if (inputMgr.touchContactPending()) return true;
+#endif
+  return InputWake::hasPendingButtons() || inputMgr.isDebouncePending();
+}
 
 bool HalGPIO::prepareForDeepSleep() { return inputMgr.prepareForDeepSleep(); }
 
@@ -205,7 +269,22 @@ void HalGPIO::update() {
     }
   } else {
     inputMgr.update();
-    if (inputMgr.isDebouncePending()) {
+#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS
+    // The re-poll below starts a new input frame, which would drop a touch
+    // event the buffered sampler delivered in this one. Keep such a frame;
+    // waitForInput() waits out the debounce before the next loop instead.
+    bool repollDebounce = true;
+    if (usesMainLoopInputDecoder()) {
+      float nx = 0.0f;
+      float ny = 0.0f;
+      repollDebounce =
+          !(inputMgr.wasTouchActivity() || inputMgr.wasTouchLongPress(nx, ny) || inputMgr.wasHomeKeyPressed() ||
+            inputMgr.wasHomeKeyTapped() || inputMgr.wasHomeKeyLongPressed());
+    }
+#else
+    constexpr bool repollDebounce = true;
+#endif
+    if (repollDebounce && inputMgr.isDebouncePending()) {
       // The SDK commits a state change after it remains stable for more than
       // 5 ms. Re-poll before the low-power loop's next ~100 ms sample so short
       // physical button presses are not discarded.
@@ -322,6 +401,18 @@ bool HalGPIO::wasSwipe(float& nxStart, float& nyStart, float& nxEnd, float& nyEn
   return inputMgr.wasSwipe(nxStart, nyStart, nxEnd, nyEnd);
 }
 
+bool HalGPIO::wasPinch(float& scale) const {
+  if (!supportsMultiTouch()) return false;
+  float nx = 0.0f;
+  float ny = 0.0f;
+  unsigned long durationMs = 0;
+  return inputMgr.wasMultiTouchPinch(scale, nx, ny, durationMs);
+}
+
+void HalGPIO::discardBufferedTouch() { inputMgr.discardBufferedTouch(); }
+
+uint32_t HalGPIO::touchFrameTime() const { return inputMgr.touchFrameTime(); }
+
 bool HalGPIO::wasTouchActivity() const { return inputMgr.wasTouchActivity(); }
 #endif
 
@@ -420,6 +511,26 @@ bool HalGPIO::isUsbConnected() const {
   if (BoardConfig::ACTIVE.usbDetect >= 0) {
     return digitalRead(BoardConfig::ACTIVE.usbDetect) == HIGH;
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (BoardConfig::isMetalioEInk4Plus()) {
+    // No USB-detect pin and no S3 SOF counter on the S31: the CX25601N charger
+    // reports its input rail (CrossPoint reads it the same way), with charging
+    // state as the fallback. Rate-limited like the other shared-I2C reads.
+    static const BatteryMonitor battery;
+    static bool sampled = false;
+    static bool powerPresent = false;
+    static unsigned long lastSampleMs = 0;
+    const unsigned long now = millis();
+    if (!sampled || now - lastSampleMs >= 500) {
+      bool known = false;
+      powerPresent = battery.isExternalPowerPresent(&known);
+      if (!known) powerPresent = battery.isCharging();
+      lastSampleMs = now;
+      sampled = true;
+    }
+    return powerPresent;
+  }
+#endif
 #if FREEINK_MCU_S3
 #if !FREEINK_DEVICE_PICCO
   // Native-USB host traffic is cheap to sample; charging is the fallback for
@@ -473,6 +584,15 @@ HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
       coldBootImpliesPowerButton()) {
     return WakeupReason::PowerButton;
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The Plus sleeps powered off, and its power switch cuts power even on USB;
+  // plugging USB in does not turn it back on (measured), so a cold boot with
+  // USB connected is the power key too.
+  if (BoardConfig::isMetalioEInk4Plus() && wakeupCause == ESP_SLEEP_WAKEUP_UNDEFINED &&
+      resetReason == ESP_RST_POWERON) {
+    return WakeupReason::PowerButton;
+  }
+#endif
   if (wakeupCause == ESP_SLEEP_WAKEUP_UNDEFINED && resetReason == ESP_RST_UNKNOWN && usbConnected) {
     return WakeupReason::AfterFlash;
   }

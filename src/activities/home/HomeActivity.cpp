@@ -336,12 +336,37 @@ bool isAnyFrontButtonPressed(const MappedInputManager& mappedInput) {
 
 int minimalHomeNavCount(const bool hasCurrentBook) { return hasCurrentBook ? 4 : 3; }
 
+// Thumbnails are generated at panel pixels: a logical cover size times the
+// board's UI scale (UITheme::coverThumbPixels). UITheme::getCoverThumbPath()
+// takes the logical size and names the file by that pixel size; the Epub and
+// Xtc thumbnail calls take the pixel size itself.
+
+// The 2:3 width UITheme::getCoverThumbPath(path, height) pairs with a cover
+// height. Scaled on its own, so the generated file is the one that call names
+// (a width derived from the scaled height can round one pixel away from it).
+int defaultCoverWidth(const int coverHeight) {
+  return static_cast<int>((static_cast<int64_t>(coverHeight) * 2 + 1) / 3);
+}
+
+#if CROSSPOINT_GRAY_UI_FULL_TONE
+// A book's thumbnail from before it carried a gray copy: made again once, and
+// kept if that fails.
+bool thumbWantsGrayCopy(const RecentBook& book, const std::string& thumbPath) {
+  return (FsHelpers::hasEpubExtension(book.path) || FsHelpers::hasXtcExtension(book.path)) &&
+         Bitmap::lacksGrayCopy(thumbPath);
+}
+#else
+bool thumbWantsGrayCopy(const RecentBook&, const std::string&) { return false; }
+#endif
+
 std::string exactHomeCoverPath(const RecentBook& book, const Rect& coverRect) {
   if (book.coverBmpPath.empty()) {
     return {};
   }
   if (FsHelpers::hasEpubExtension(book.path)) {
-    return Epub(book.path, "/.crosspoint").getAdaptiveThumbBmpPath(coverRect.width, coverRect.height);
+    return Epub(book.path, "/.crosspoint")
+        .getAdaptiveThumbBmpPath(UITheme::coverThumbPixels(coverRect.width),
+                                 UITheme::coverThumbPixels(coverRect.height));
   }
   return UITheme::getCoverThumbPath(book.coverBmpPath, coverRect.width, coverRect.height, false);
 }
@@ -565,15 +590,18 @@ bool HomeActivity::loadCoverGridThumbnails() {
       }
       pathsChanged = pathsChanged || !book.coverBmpPath.empty();
     }
+    // The slot size is logical; the thumbnail is generated, and checked, at panel pixels.
+    const int thumbPixelWidth = UITheme::coverThumbPixels(width);
+    const int thumbPixelHeight = UITheme::coverThumbPixels(height);
     const std::string thumbPath = UITheme::getCoverThumbPath(book.coverBmpPath, width, height, false);
     if (thumbPath.empty()) continue;
     FsFile thumbFile;
     if (Storage.exists(thumbPath.c_str()) && Storage.openFileForRead("HOME", thumbPath, thumbFile)) {
       Bitmap thumb(thumbFile);
-      const bool matches =
-          thumb.parseHeaders() == BmpReaderError::Ok && thumb.getWidth() == width && thumb.getHeight() == height;
+      const bool matches = thumb.parseHeaders() == BmpReaderError::Ok && thumb.getWidth() == thumbPixelWidth &&
+                           thumb.getHeight() == thumbPixelHeight;
       thumbFile.close();
-      if (matches) continue;
+      if (matches && !thumbWantsGrayCopy(book, thumbPath)) continue;
     }
     if (!showingLoading) {
       showingLoading = true;
@@ -587,7 +615,7 @@ bool HomeActivity::loadCoverGridThumbnails() {
         LOG_ERR("HOME", "Cannot allocate EPUB for cover grid thumbnail");
         continue;
       }
-      if (!epub->generateThumbBmpFromSource(width, height, &renderer, SETTINGS.getReaderFontId())) {
+      if (!epub->generateThumbBmpFromSource(thumbPixelWidth, thumbPixelHeight, &renderer, SETTINGS.getReaderFontId())) {
         LOG_ERR("HOME", "Cannot create cover grid thumbnail: %s", book.path.c_str());
       }
     } else if (FsHelpers::hasXtcExtension(book.path)) {
@@ -596,7 +624,9 @@ bool HomeActivity::loadCoverGridThumbnails() {
         LOG_ERR("HOME", "Cannot allocate XTC for cover grid thumbnail");
         continue;
       }
-      if (xtc->load()) xtc->generateThumbBmp(static_cast<uint16_t>(width), static_cast<uint16_t>(height));
+      if (xtc->load()) {
+        xtc->generateThumbBmp(static_cast<uint16_t>(thumbPixelWidth), static_cast<uint16_t>(thumbPixelHeight));
+      }
     }
   }
   recentsLoaded = true;
@@ -664,8 +694,17 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
                                                                   LyraCarouselTheme::kCenterThumbH);
         const std::string sidePath = UITheme::getCoverThumbPath(book.coverBmpPath, LyraCarouselTheme::kSideCoverW,
                                                                 LyraCarouselTheme::kSideCoverH);
-        const bool centerMissing = !Storage.exists(centerPath.c_str());
-        const bool sideMissing = !Storage.exists(sidePath.c_str());
+        const bool hadCenterThumb = Storage.exists(centerPath.c_str());
+        const bool hadSideThumb = Storage.exists(sidePath.c_str());
+        const bool centerMissing = !hadCenterThumb || thumbWantsGrayCopy(book, centerPath);
+        const bool sideMissing = !hadSideThumb || thumbWantsGrayCopy(book, sidePath);
+        // A thumbnail made again only for its gray copy stays in use if that fails.
+        const bool hadThumbs = hadCenterThumb && hadSideThumb;
+        // Generated at panel pixels, the size the two paths above are named by.
+        const int centerPixelW = UITheme::coverThumbPixels(LyraCarouselTheme::kCenterThumbW);
+        const int centerPixelH = UITheme::coverThumbPixels(LyraCarouselTheme::kCenterThumbH);
+        const int sidePixelW = UITheme::coverThumbPixels(LyraCarouselTheme::kSideCoverW);
+        const int sidePixelH = UITheme::coverThumbPixels(LyraCarouselTheme::kSideCoverH);
 
         if (centerMissing || sideMissing) {
           if (FsHelpers::hasEpubExtension(book.path)) {
@@ -679,20 +718,16 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
               continue;
             }
             const int fontId = SETTINGS.getReaderFontId();
-            const bool paired = centerMissing && sideMissing &&
-                                epub.tryGenerateJpegThumbPair(
-                                    LyraCarouselTheme::kCenterThumbW, LyraCarouselTheme::kCenterThumbH,
-                                    LyraCarouselTheme::kSideCoverW, LyraCarouselTheme::kSideCoverH, renderer, fontId);
+            const bool paired =
+                centerMissing && sideMissing &&
+                epub.tryGenerateJpegThumbPair(centerPixelW, centerPixelH, sidePixelW, sidePixelH, renderer, fontId);
             bool success = true;
             if (!paired && centerMissing)
-              success = epub.generateThumbBmp(LyraCarouselTheme::kCenterThumbW, LyraCarouselTheme::kCenterThumbH,
-                                              &renderer, fontId);
+              success = epub.generateThumbBmp(centerPixelW, centerPixelH, &renderer, fontId);
             if (!paired && sideMissing)
-              success = epub.generateThumbBmp(LyraCarouselTheme::kSideCoverW, LyraCarouselTheme::kSideCoverH, &renderer,
-                                              fontId) &&
-                        success;
+              success = epub.generateThumbBmp(sidePixelW, sidePixelH, &renderer, fontId) && success;
             if (!success) {
-              if (!epub.hasCoverImage()) markCoverMissing(book);
+              if (!hadThumbs && !epub.hasCoverImage()) markCoverMissing(book);
             } else if (bookIdx < bookUpdated.size()) {
               bookUpdated[bookIdx] = true;
             }
@@ -705,10 +740,11 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
               bool success = true;
               if (centerMissing)
                 success =
-                    xtc.generateThumbBmp(LyraCarouselTheme::kCenterThumbW, LyraCarouselTheme::kCenterThumbH) && success;
+                    xtc.generateThumbBmp(static_cast<uint16_t>(centerPixelW), static_cast<uint16_t>(centerPixelH)) &&
+                    success;
               if (sideMissing)
-                success =
-                    xtc.generateThumbBmp(LyraCarouselTheme::kSideCoverW, LyraCarouselTheme::kSideCoverH) && success;
+                success = xtc.generateThumbBmp(static_cast<uint16_t>(sidePixelW), static_cast<uint16_t>(sidePixelH)) &&
+                          success;
               if (success) {
                 if (bookIdx < bookUpdated.size()) bookUpdated[bookIdx] = true;
               }
@@ -727,7 +763,12 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
         if (useExactHomeThumb && (homeCover.width <= 0 || homeCover.height <= 0)) continue;
         const std::string coverPath = useExactHomeThumb ? exactHomeCoverPath(book, homeCover)
                                                         : UITheme::getCoverThumbPath(book.coverBmpPath, coverHeight);
-        if (coverPath.empty() || !Storage.exists(coverPath.c_str())) {
+        const bool hadThumb = !coverPath.empty() && Storage.exists(coverPath.c_str());
+        if (!hadThumb || thumbWantsGrayCopy(book, coverPath)) {
+          // Generated at panel pixels, the size coverPath is named by.
+          const int thumbPixelW =
+              UITheme::coverThumbPixels(useExactHomeThumb ? homeCover.width : defaultCoverWidth(coverHeight));
+          const int thumbPixelH = UITheme::coverThumbPixels(useExactHomeThumb ? homeCover.height : coverHeight);
           if (FsHelpers::hasEpubExtension(book.path)) {
             Epub epub(book.path, "/.crosspoint");
             showLoadingProgress(10 + progress * progressIncrement);
@@ -738,12 +779,12 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
               progress++;
               continue;
             }
-            const bool success = useExactHomeThumb
-                                     ? epub.generateAdaptiveThumbBmp(homeCover.width, homeCover.height, &renderer,
-                                                                     SETTINGS.getReaderFontId())
-                                     : epub.generateThumbBmp(0, coverHeight, &renderer, SETTINGS.getReaderFontId());
+            const bool success =
+                useExactHomeThumb
+                    ? epub.generateAdaptiveThumbBmp(thumbPixelW, thumbPixelH, &renderer, SETTINGS.getReaderFontId())
+                    : epub.generateThumbBmp(thumbPixelW, thumbPixelH, &renderer, SETTINGS.getReaderFontId());
             if (!success) {
-              if (!epub.hasCoverImage()) markCoverMissing(book);
+              if (!hadThumb && !epub.hasCoverImage()) markCoverMissing(book);
             } else if (bookIdx < bookUpdated.size()) {
               bookUpdated[bookIdx] = true;  // non-carousel path reuses same tracking
             }
@@ -753,9 +794,8 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
             Xtc xtc(book.path, "/.crosspoint");
             if (xtc.load()) {
               showLoadingProgress(10 + progress * progressIncrement);
-              const bool success = useExactHomeThumb ? xtc.generateThumbBmp(static_cast<uint16_t>(homeCover.width),
-                                                                            static_cast<uint16_t>(homeCover.height))
-                                                     : xtc.generateThumbBmp(coverHeight);
+              const bool success =
+                  xtc.generateThumbBmp(static_cast<uint16_t>(thumbPixelW), static_cast<uint16_t>(thumbPixelH));
               if (success) {
                 if (bookIdx < bookUpdated.size()) bookUpdated[bookIdx] = true;
               }
@@ -2092,6 +2132,14 @@ void HomeActivity::render(RenderLock&&) {
     }
 
     bool bufferRestored = coverBufferStored && restoreCoverBuffer();
+#if CROSSPOINT_GRAY_UI
+    // A snapshot that cannot be pasted back (taken without the gray levels a
+    // gray frame needs) is dropped, so the theme draws the cover from its file.
+    if (coverBufferStored && !bufferRestored) {
+      freeCoverBuffer();
+      coverRendered = false;
+    }
+#endif
     GUI.drawHeader(renderer, UITheme::getHeaderRect(renderer, metrics.homeTopPadding), nullptr);
 
     coverRectX = safe.x;
@@ -2181,6 +2229,14 @@ void HomeActivity::render(RenderLock&&) {
 
   renderer.clearScreen();
   bool bufferRestored = coverBufferStored && restoreCoverBuffer();
+#if CROSSPOINT_GRAY_UI
+  // A snapshot that cannot be pasted back (taken without the gray levels a
+  // gray frame needs) is dropped, so the theme draws the cover from its file.
+  if (coverBufferStored && !bufferRestored) {
+    freeCoverBuffer();
+    coverRendered = false;
+  }
+#endif
 
   auto menuItems = buildSelectableHomeMenuItems(hasPlugins, hasReadingStats, hasBookmarks, hasClippings,
                                                 metrics.homeContinueReadingInMenu && !recentBooks.empty());
