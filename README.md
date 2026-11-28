@@ -1,3 +1,38 @@
+> **This repository is an unofficial fork of [CrossInk](https://github.com/uxjulia/CrossInk) that adds X-Ray.** It is not a CrossInk release. The section below describes the fork; under the line that ends it is CrossInk's own README, unchanged.
+
+## X-Ray in this fork
+
+Look a character, a place or a term up while reading and get a card that holds only what the book has told up to the page you are on: who the person is at that point, their ties to people you have already met, and where they were last seen. Nothing from later in the book is shown.
+
+The data comes from a _sidecar_, a JSON file that sits beside the book. It uses the `kobalt-xray/1` format of the [Kobalt X-Ray plugin](https://github.com/daveallie/kobalt-plugins/tree/main/xray) by Dave Allie, so sidecars made for Kobalt work here unchanged. The reader does not create sidecars and needs no network connection to use them.
+
+- **How it works on the reader:** [docs/xray.md](docs/xray.md).
+- **Ready-made sidecars:** [kobalt-xray-sidecars](https://github.com/glaucon1984/kobalt-xray-sidecars), in its [`sidecars/`](https://github.com/glaucon1984/kobalt-xray-sidecars/tree/main/sidecars) folder. Its README lists the books and the edition each file was built from.
+- **Using one:** copy the `.xray.json` file beside the book and name it after the book file without its last extension, so `Count Zero.epub` takes `Count Zero.xray.json`. Then use Look Up on a name.
+- **Another edition of the same book:** a sidecar belongs to the edition it was built from. [Rebuild it](https://github.com/glaucon1984/kobalt-xray-sidecars#another-edition-of-the-same-book) from its source file and your own EPUB.
+- **A sidecar for another book:** [write one](https://github.com/glaucon1984/kobalt-xray-sidecars#making-a-sidecar-for-another-book) following the [conventions](https://github.com/glaucon1984/kobalt-xray-sidecars/blob/main/docs/WRITING.md), or [generate a draft with a model](https://github.com/glaucon1984/kobalt-xray-sidecars#generating-one-with-a-model-experimental) and correct it.
+
+### Builds
+
+Firmware files are on the [releases page](https://github.com/glaucon1984/crossink-xray/releases). Each release says what it was tried on.
+
+| Reader | Branch | State |
+| --- | --- | --- |
+| Xteink X4 Pro | [`feat/xray`](https://github.com/glaucon1984/crossink-xray/tree/feat/xray) | Built and used on one X4 Pro. |
+| Metalio E-Ink 4 Plus | [`feat/metalio-eink4plus`](https://github.com/glaucon1984/crossink-xray/tree/feat/metalio-eink4plus) | Experimental port of CrossPoint Reader's unmerged board support. It builds, but has never run on a device. See [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md). |
+
+No other reader is built or tested here.
+
+### What else differs from CrossInk
+
+- `feat/xray` takes a display fix for the X4 Pro and X4 Classic before the FreeInk SDK has merged it ([Free-Ink/freeink-sdk#235](https://github.com/Free-Ink/freeink-sdk/pull/235)): text no longer lingers on Home or in menus after leaving a book. For that, the SDK submodule points at [a fork](https://github.com/glaucon1984/freeink-sdk/tree/xray/x4pro-text-aa-residue) that holds the SDK commit CrossInk pins plus that fix.
+- **Check for Updates** on the reader looks at the official CrossInk releases. Installing one of those replaces this build, and X-Ray with it.
+- Downloading language and hyphenation packs on the reader says "Downloads unavailable". Packs can still be installed from the SD card.
+
+Please report problems with these builds in [this repository's issues](https://github.com/glaucon1984/crossink-xray/issues), not to CrossInk, CrossPoint Reader or the FreeInk SDK.
+
+---
+
 > **This is a personal fork of [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)** with a focus on improved fonts and minimal reading stats.
 
 ### Supported Devices
