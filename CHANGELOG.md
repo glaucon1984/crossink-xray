@@ -4,6 +4,10 @@
 
 - X-Ray: in an EPUB with a `<book name>.xray.json` sidecar beside it (the `kobalt-xray/1` format of the Kobalt X-Ray plugin), Look Up on a character, place, or term opens a card limited to what the book has told up to the current page. Other words go to the dictionary as before, Look Up is offered even when no dictionary is installed, and the sidecar follows a book that CrossInk renames or moves. See [X-Ray](docs/xray.md).
 
+### Fixed
+
+- X4 Pro and X4 Classic with an UltraChip display controller: text no longer lingers on Home or in menus after leaving a book, and every fourth text page drives the white areas again while reading. This takes the FreeInk SDK's fix before the SDK has merged it (Free-Ink/freeink-sdk#235), so the SDK submodule points at a fork that holds the pinned SDK commit plus that fix.
+
 ## [v2.0.0] - 2026-11-24
 
 ### Added
