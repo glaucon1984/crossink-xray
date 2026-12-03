@@ -11,7 +11,7 @@ This is **not** the Metalio E-Ink 4 (ESP32-S3, 800×480). The two share a name a
 
 ## Where it comes from
 
-The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branch (its pull request 4277) and the FreeInk SDK revision that branch pins (the SDK's pull request 166), re-applied by hand to CrossInk. CrossPoint's authors tried their branch on a physical unit. **This port has run on one reader, and only in part.** On 2026-12-03 it was written to that reader for the first time and used there for an afternoon: menus and settings, touch, the page keys, reading a book, and the frontlight with its swipe gestures. Wi-Fi, sleep images, the USB drive, firmware update from the SD card and X-Ray have not been checked on it.
+The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branch (its pull request 4277) and the FreeInk SDK revision that branch pins (the SDK's pull request 166), re-applied by hand to CrossInk. CrossPoint's authors tried their branch on a physical unit. **This port has run on one reader, and only in part.** On 2026-12-03 it was written to that reader for the first time and used there for an afternoon: menus and settings, touch, the page keys, reading a book, the frontlight with its swipe gestures, and KOReader progress sync over Wi-Fi. Sleep images, the USB drive, firmware update from the SD card and X-Ray have not been checked on it.
 
 What the port brings over:
 
