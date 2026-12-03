@@ -23,10 +23,28 @@ What the port brings over:
 ## What is different from the other CrossInk readers
 
 - **Interface font.** Menus use Ubuntu at 12, 15 and 18 pt, the faces CrossPoint ships for this board, instead of CrossInk's Inter. Book fonts are unchanged.
-- **Reading text size.** A given point size is physically smaller than on an X4 Pro, because the panel is denser. Pick a larger size.
+- **Reading text size.** A given point size is physically smaller than on an X4 Pro, because the panel is denser. So scalable fonts go up to 33 pt here (22 pt elsewhere), and a reader without saved settings starts at 21 pt, which looks like 14 pt on the other readers.
+- **Frontlight.** Without saved settings the warmth starts at 75, not 50; CrossPoint found 50 too cool on this board.
 - **Keys.** There are no front buttons. The volume keys and the bezel's previous and next keys turn pages; the bezel's home key and the touchscreen do the rest. BOOT is Confirm.
-- **Sleep is power-off.** Sleeping cuts power, and the power key starts the reader again from cold. The screen is cleared at every start, so there is a white screen for a moment before the book comes back.
+- **Sleep is power-off.** Sleeping cuts power, and the power key starts the reader again from cold. The first screen after a start is drawn with a full refresh.
 - **Reader menus are black and white.** The chapter list, the reader drawer, bookmarks and the other screens opened from a book are drawn without the gray edge levels the rest of the interface has.
+
+## Following CrossPoint's branch
+
+The port was first made from the branch at `d5bdf87d`. On 2026-12-03 it took the branch's changes up to `899f10e7`, and the FreeInk SDK revision that commit pins (`4af0c3c1`):
+
+- the newer display driver: the panel's power rails stay up between frames, ghosts are cleaned after a frame that drives every pixel, and the black and white clearing cycles at start are gone (the first frame drives every pixel instead);
+- the frontlight uses the whole brightness range, where the earlier revision stopped at a tenth of it. The SDK's notes say that long use at full brightness still needs checking on hardware;
+- a gray screen is copied to the panel faster;
+- the larger reading sizes and the frontlight default described above.
+
+Not brought over, because CrossInk does these things differently and each needs its own design here:
+
+- **Actions for the side shortcut key.** CrossPoint lets you choose what a tap, a double tap and a long press of BOOT do. Here BOOT is still Confirm and nothing else.
+- **The delayed touch highlight.** CrossPoint does not highlight a row or key on a quick tap, because drawing the highlight delays what the tap opens. CrossInk highlights on touch-down, so on this board a tap may draw twice.
+- **The serial test commands** (`CMD:TAP`, `CMD:KEY`, `CMD:LIGHT`) and the build flag that turns auto-sleep off.
+
+CrossPoint's fix that re-renders a book page with grays when a reader menu closes is not needed: CrossInk never restores a page from a black-and-white copy.
 
 ## Known gaps
 

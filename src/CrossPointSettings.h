@@ -597,7 +597,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t fontFamily = LEXENDDECA;
   // The physical reader size selected by the user. Built-in and SD-card font
   // families resolve this to their closest available file.
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  uint8_t readerFontPointSize = 21;  // 14 at the Plus's 1.5 UI scale
+#else
   uint8_t readerFontPointSize = 14;
+#endif
   // Transient compatibility state for JSON settings written before fontSize
   // stored a point size. SdCardFontSystem resolves it once the family catalog
   // is available, then persists readerFontPointSize.
@@ -715,7 +719,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // category-less entries so they stay out of the Settings screen. Writes are
   // debounced by the panel (saved once on exit), not per slider tick.
   uint8_t frontlightBrightness = 60;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  uint8_t frontlightWarmth = 75;  // 0 = cool .. 100 = warm; 50 is too cool on the Plus
+#else
   uint8_t frontlightWarmth = 50;  // 0 = cool .. 100 = warm
+#endif
   uint8_t frontlightOn = 0;
 #if FREEINK_DEVICE_PICCO
   enum class SlideSwitchAction : uint8_t { Light, NightMode, TouchControls, TiltPageTurn };

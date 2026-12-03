@@ -2,7 +2,7 @@
 
 ### Added
 
-- Experimental support for the Metalio E-Ink 4 Plus (ESP32-S31, 1216×684), ported from CrossPoint Reader's `feat-metalio-eink4plus` branch: the board, a UI drawn 1.5 times larger with sharp text, gray edges on text and icons outside books, and 16-level sleep images. It has not run on a device yet. See [Metalio E-Ink 4 Plus](docs/metalio-eink4-plus.md).
+- Experimental support for the Metalio E-Ink 4 Plus (ESP32-S31, 1216×684), ported from CrossPoint Reader's `feat-metalio-eink4plus` branch: the board, a UI drawn 1.5 times larger with sharp text, gray edges on text and icons outside books, and 16-level sleep images. The port follows that branch to its commit of 2026-12-03 (`899f10e7`): a newer display driver, a frontlight that uses the whole brightness range, scalable reading sizes up to 33 pt with 21 pt as the starting size, and a warmer starting frontlight. See [Metalio E-Ink 4 Plus](docs/metalio-eink4-plus.md).
 - X-Ray: in an EPUB with a `<book name>.xray.json` sidecar beside it (the `kobalt-xray/1` format of the Kobalt X-Ray plugin), Look Up on a character, place, or term opens a card limited to what the book has told up to the current page. Other words go to the dictionary as before, Look Up is offered even when no dictionary is installed, and the sidecar follows a book that CrossInk renames or moves. See [X-Ray](docs/xray.md).
 
 ## [v2.0.0] - 2026-11-24
