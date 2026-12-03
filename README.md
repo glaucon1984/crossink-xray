@@ -19,7 +19,7 @@ Firmware files are on the [releases page](https://github.com/glaucon1984/crossin
 | Reader | Branch | State |
 | --- | --- | --- |
 | Xteink X4 Pro | [`feat/xray`](https://github.com/glaucon1984/crossink-xray/tree/feat/xray) | Built and used on one X4 Pro. |
-| Metalio E-Ink 4 Plus | [`feat/metalio-eink4plus`](https://github.com/glaucon1984/crossink-xray/tree/feat/metalio-eink4plus) | Experimental port of CrossPoint Reader's unmerged board support. It builds, but has never run on a device. See [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md). |
+| Metalio E-Ink 4 Plus | [`feat/metalio-eink4plus`](https://github.com/glaucon1984/crossink-xray/tree/feat/metalio-eink4plus) | Experimental port of CrossPoint Reader's unmerged board support. It starts on one reader and draws its first screen; nothing else has been tried. See [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md). |
 
 No other reader is built or tested here.
 

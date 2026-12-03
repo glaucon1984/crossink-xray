@@ -11,7 +11,7 @@ This is **not** the Metalio E-Ink 4 (ESP32-S3, 800×480). The two share a name a
 
 ## Where it comes from
 
-The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branch (its pull request 4277) and the FreeInk SDK revision that branch pins (the SDK's pull request 166), re-applied by hand to CrossInk. CrossPoint's authors tried their branch on a physical unit. **This port has not run on a device yet.** It builds, the other boards still build, and it has been read against the original line by line, and that is all.
+The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branch (its pull request 4277) and the FreeInk SDK revision that branch pins (the SDK's pull request 166), re-applied by hand to CrossInk. CrossPoint's authors tried their branch on a physical unit. **This port has barely run on a device.** On 2026-12-03 it was written to one reader for the first time: it starts, mounts the SD card and draws its first screen. Touch, keys, reading a book, sleep, Wi-Fi and everything else are untried.
 
 What the port brings over:
 
@@ -48,7 +48,7 @@ CrossPoint's fix that re-renders a book page with grays when a reader menu close
 
 ## Known gaps
 
-- Not tried on hardware (see above).
+- Started once on hardware and no more (see above).
 - No BLE page turner and no haptics: CrossInk has neither.
 - Light sleep is not used; the SDK notes say it corrupts the frame buffers on this chip for now.
 - Going from a book straight to the Library or the File Browser uses a fast refresh, which can leave a faint trace of the page. Going through Home refreshes cleanly.
