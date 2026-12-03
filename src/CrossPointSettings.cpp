@@ -373,7 +373,13 @@ void CrossPointSettings::validateReaderFrontButtonMapping(CrossPointSettings& se
   }
 }
 
-uint8_t CrossPointSettings::defaultUiScale() { return UI_SCALE_SMALL; }
+uint8_t CrossPointSettings::defaultUiScale() {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  return UI_SCALE_LARGE;
+#else
+  return UI_SCALE_SMALL;
+#endif
+}
 
 uint8_t CrossPointSettings::defaultIndexingMethod() {
 #if FREEINK_MCU_S3 || FREEINK_DEVICE_METALIO_EINK4_PLUS

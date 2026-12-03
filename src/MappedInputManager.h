@@ -318,6 +318,13 @@ class MappedInputManager {
 #endif
   mutable bool suppressPhysicalUpRelease = false;
   mutable bool suppressPhysicalDownRelease = false;
+  // BTN_UP/BTN_DOWN bits whose current or last press came from a bezel page
+  // key (Metalio E-Ink 4 Plus) and not from a volume key.
+  mutable uint8_t bezelPageKeys = 0;
+  // On a book page the bezel's page keys are the Left/Right pair (previous and
+  // next page), so the side button settings apply to the volume keys alone.
+  // In menus both pairs stay Up/Down.
+  bool bezelKeysActAsFrontPair() const;
   static constexpr size_t LABEL_BUFFER_SIZE = 128;
   mutable std::array<std::array<char, LABEL_BUFFER_SIZE>, 4> labelBuffers{};
   // One-frame synthetic releases let a chord route through the existing

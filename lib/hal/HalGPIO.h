@@ -163,6 +163,16 @@ class HalGPIO {
   // raise no GPIO edge for InputWake, so waitForInput() polls this instead.
   bool rawInputActive();
 #endif
+  // BTN_UP/BTN_DOWN bits held right now by the Metalio E-Ink 4 Plus's bezel
+  // page keys. Those keys arrive on the same two buttons as its volume keys,
+  // and this is what tells them apart. 0 on every other board.
+  uint8_t bezelPageKeyMask() const {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS && !defined(SIMULATOR)
+    return inputMgr.capacitivePageButtonMask();
+#else
+    return 0;
+#endif
+  }
   void setSharedConfirmPowerShortPressEmitsPower(bool enabled);
 
 #if FREEINK_DEVICE_PICCO && !defined(SIMULATOR)

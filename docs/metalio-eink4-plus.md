@@ -11,7 +11,7 @@ This is **not** the Metalio E-Ink 4 (ESP32-S3, 800×480). The two share a name a
 
 ## Where it comes from
 
-The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branch (its pull request 4277) and the FreeInk SDK revision that branch pins (the SDK's pull request 166), re-applied by hand to CrossInk. CrossPoint's authors tried their branch on a physical unit. **This port has barely run on a device.** On 2026-12-03 it was written to one reader for the first time: it starts, mounts the SD card and draws its first screen. Touch, keys, reading a book, sleep, Wi-Fi and everything else are untried.
+The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branch (its pull request 4277) and the FreeInk SDK revision that branch pins (the SDK's pull request 166), re-applied by hand to CrossInk. CrossPoint's authors tried their branch on a physical unit. **This port has run on one reader, and only in part.** On 2026-12-03 it was written to that reader for the first time and used there for an afternoon: menus and settings, touch, the page keys, reading a book, and the frontlight with its swipe gestures. Wi-Fi, sleep images, the USB drive, firmware update from the SD card and X-Ray have not been checked on it.
 
 What the port brings over:
 
@@ -25,7 +25,9 @@ What the port brings over:
 - **Interface font.** Menus use Ubuntu at 12, 15 and 18 pt, the faces CrossPoint ships for this board, instead of CrossInk's Inter. Book fonts are unchanged.
 - **Reading text size.** A given point size is physically smaller than on an X4 Pro, because the panel is denser. So scalable fonts go up to 33 pt here (22 pt elsewhere), and a reader without saved settings starts at 21 pt, which looks like 14 pt on the other readers.
 - **Frontlight.** Without saved settings the warmth starts at 75, not 50; CrossPoint found 50 too cool on this board.
+- **Interface size.** Without saved settings, UI Scale starts at Large.
 - **Keys.** There are no front buttons. The volume keys and the bezel's previous and next keys turn pages; the bezel's home key and the touchscreen do the rest. BOOT is Confirm.
+- **Page keys in a book.** The bezel's two keys are always previous page and next page. **Settings > Controls > Side Buttons** sets what the volume keys do, listed there as Up and Down, and no longer changes the bezel's keys with them. In menus both pairs move the selection, as before.
 - **Sleep is power-off.** Sleeping cuts power, and the power key starts the reader again from cold. The first screen after a start is drawn with a full refresh.
 - **Reader menus are black and white.** The chapter list, the reader drawer, bookmarks and the other screens opened from a book are drawn without the gray edge levels the rest of the interface has.
 
@@ -33,7 +35,7 @@ What the port brings over:
 
 The port was first made from the branch at `d5bdf87d`. On 2026-12-03 it took the branch's changes up to `899f10e7`, and the FreeInk SDK revision that commit pins (`4af0c3c1`):
 
-- the newer display driver: the panel's power rails stay up between frames, ghosts are cleaned after a frame that drives every pixel, and the black and white clearing cycles at start are gone (the first frame drives every pixel instead);
+- the newer display driver: ghosts are cleaned after a frame that drives every pixel, and the black and white clearing cycles at start are gone (the first frame drives every pixel instead). It also keeps the panel's supply on between frames, which this build turns off (see below);
 - the frontlight uses the whole brightness range, where the earlier revision stopped at a tenth of it. The SDK's notes say that long use at full brightness still needs checking on hardware;
 - a gray screen is copied to the panel faster;
 - the larger reading sizes and the frontlight default described above.
@@ -46,10 +48,19 @@ Not brought over, because CrossInk does these things differently and each needs 
 
 CrossPoint's fix that re-renders a book page with grays when a reader menu closes is not needed: CrossInk never restores a page from a black-and-white copy.
 
+## Panel supply between frames
+
+The SDK revision above keeps the panel's high-voltage supply on for one second after each frame, so that frames in quick succession skip its power-up. On the one reader this build has run on, a screen drawn with a full refresh then slowly faded and showed ghosting. With the supply switched off straight after every frame, as the SDK did before, it did not.
+
+So this build sets `FREEINK_EPDIY_POWER_HOLD_MS=0` in `platformio.ini`. Every frame waits about 80 ms for the supply again, which typing or scrolling a list may show. Why holding the supply does this is not known: nothing was measured on the board.
+
+That build option is not in the FreeInk SDK. It is one commit on top of `4af0c3c1`, in the fork this branch's SDK submodule points at: [glaucon1984/freeink-sdk](https://github.com/glaucon1984/freeink-sdk/tree/xray/metalio-plus-power-hold). Left unset, the SDK holds the supply as before.
+
 ## Known gaps
 
-- Started once on hardware and no more (see above).
+- Used on one reader only, and only in part (see above).
 - No BLE page turner and no haptics: CrossInk has neither.
+- Two-finger gestures need one finger above the other. On the reader this was tried on, the touch controller reported two fingers held side by side, at the same height, as a single touch midway between them, even 3 cm apart. A two-finger swipe up or down with the fingers side by side is therefore taken for a one-finger swipe. The one-finger slides under **Settings > Controls > Taps & Gestures > Edge Gestures** can carry the same actions.
 - Light sleep is not used; the SDK notes say it corrupts the frame buffers on this chip for now.
 - Going from a book straight to the Library or the File Browser uses a fast refresh, which can leave a faint trace of the page. Going through Home refreshes cleanly.
 - Icons CrossPoint has no large artwork for are enlarged from the small ones and look softer than their neighbours.

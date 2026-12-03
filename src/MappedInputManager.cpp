@@ -145,9 +145,25 @@ void MappedInputManager::update() const {
   }
   if (!gpio.isPressed(HalGPIO::BTN_UP) && !gpio.wasReleased(HalGPIO::BTN_UP)) suppressPhysicalUpRelease = false;
   if (!gpio.isPressed(HalGPIO::BTN_DOWN) && !gpio.wasReleased(HalGPIO::BTN_DOWN)) suppressPhysicalDownRelease = false;
+  // The owner of a press is decided on its press edge and kept through the release.
+  const uint8_t bezelHeld = gpio.bezelPageKeyMask();
+  for (const auto button : {HalGPIO::BTN_UP, HalGPIO::BTN_DOWN}) {
+    if (!gpio.wasPressed(button)) continue;
+    const auto bit = static_cast<uint8_t>(1u << button);
+    bezelPageKeys = static_cast<uint8_t>((bezelPageKeys & ~bit) | (bezelHeld & bit));
+  }
+}
+
+bool MappedInputManager::bezelKeysActAsFrontPair() const {
+  return readerMode && !(navigationContext.load(std::memory_order_relaxed) & MENU_MODE);
 }
 
 void MappedInputManager::suppressNextFrontRelease(const Button button) {
+  // A bezel page key standing in for Left/Right is released on BTN_UP/BTN_DOWN.
+  if (bezelKeysActAsFrontPair()) {
+    if (button == Button::Left && (bezelPageKeys & (1u << HalGPIO::BTN_UP))) suppressPhysicalUpRelease = true;
+    if (button == Button::Right && (bezelPageKeys & (1u << HalGPIO::BTN_DOWN))) suppressPhysicalDownRelease = true;
+  }
   const auto physical = mappedFrontButtonFor(button);
   if (physical != kNoButton) suppressedFrontReleases |= 1u << physical;
 #ifdef SIMULATOR
@@ -233,22 +249,35 @@ bool MappedInputManager::mapButton(const Button button, bool (HalGPIO::*fn)(uint
       SETTINGS.sideButtonUpShort == CrossPointSettings::PAGE_TURN ? up : kNoButton,
       SETTINGS.sideButtonDownShort == CrossPointSettings::PAGE_TURN ? down : kNoButton,
   };
+  const bool bezelAsFront = bezelKeysActAsFrontPair();
+  const auto suppressedSideRelease = [&](const ButtonIndex physical) {
+    return fn == &HalGPIO::wasReleased && ((physical == HalGPIO::BTN_UP && suppressPhysicalUpRelease) ||
+                                           (physical == HalGPIO::BTN_DOWN && suppressPhysicalDownRelease));
+  };
+  const auto bezelEvent = [&](const ButtonIndex physical) {
+    return bezelAsFront && (bezelPageKeys & (1u << physical)) && !suppressedSideRelease(physical) &&
+           (gpio.*fn)(physical);
+  };
   const auto sideEvent = [&](const ButtonIndex physical) {
     if (physical == kNoButton) return false;
-    if (fn == &HalGPIO::wasReleased && ((physical == HalGPIO::BTN_UP && suppressPhysicalUpRelease) ||
-                                        (physical == HalGPIO::BTN_DOWN && suppressPhysicalDownRelease)))
-      return false;
+    if (bezelAsFront && (bezelPageKeys & (1u << physical))) return false;
+    if (suppressedSideRelease(physical)) return false;
     return (gpio.*fn)(physical);
   };
 
   const ButtonIndex frontButton = mappedFrontButtonFor(button);
+  const auto frontEvent = [&] {
+    return frontButton != kNoButton && !(suppressedFrontReleases & (1u << frontButton)) && (gpio.*fn)(frontButton);
+  };
 
   switch (button) {
     case Button::Back:
     case Button::Confirm:
+      return frontEvent();
     case Button::Left:
+      return frontEvent() || bezelEvent(HalGPIO::BTN_UP);
     case Button::Right:
-      return frontButton != kNoButton && !(suppressedFrontReleases & (1u << frontButton)) && (gpio.*fn)(frontButton);
+      return frontEvent() || bezelEvent(HalGPIO::BTN_DOWN);
     case Button::Up:
       // Menu directions follow physical placement; page turns retain the reader preference.
       return sideEvent(mappedSideButtonFor(Button::Up));

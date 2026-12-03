@@ -119,7 +119,13 @@ inline std::string sideButtonOptionLabel(const SettingInfo& setting, const uint8
 }
 
 inline std::string sideButtonGroupLabel(const bool up) {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // These settings act on the volume keys alone here; the bezel's left and
+  // right keys are fixed page keys (MappedInputManager::bezelKeysActAsFrontPair).
+  return up ? tr(STR_DIR_UP) : tr(STR_DIR_DOWN);
+#else
   return std::string(up ? tr(STR_DIR_LEFT) : tr(STR_DIR_RIGHT)) + "/" + (up ? tr(STR_DIR_UP) : tr(STR_DIR_DOWN));
+#endif
 }
 
 inline SettingInfo buildFontSizeSetting(const SdCardFontRegistry* registry) {
