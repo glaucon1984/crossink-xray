@@ -26,6 +26,7 @@ What the port brings over:
 - **Reading text size.** A given point size is physically smaller than on an X4 Pro, because the panel is denser. So scalable fonts go up to 33 pt here (22 pt elsewhere), and a reader without saved settings starts at 21 pt, which looks like 14 pt on the other readers.
 - **Frontlight.** Without saved settings the warmth starts at 75, not 50; CrossPoint found 50 too cool on this board.
 - **Interface size.** Without saved settings, UI Scale starts at Large.
+- **Indexing.** Without saved settings, Indexing Method starts at Full Section, as on the smaller readers. Earlier builds of this port started at Incremental, which shows the chapter's page total as an estimate (marked `~`) until you reach the chapter's end; on one book the estimate was 44 pages and the chapter had 54.
 - **Keys.** There are no front buttons. The volume keys and the bezel's previous and next keys turn pages; the bezel's home key and the touchscreen do the rest. BOOT is Confirm.
 - **Page keys in a book.** The bezel's two keys are always previous page and next page. **Settings > Controls > Side Buttons** sets what the volume keys do, listed there as Up and Down, and no longer changes the bezel's keys with them. In menus both pairs move the selection, as before.
 - **Sleep is power-off.** Sleeping cuts power, and the power key starts the reader again from cold. The first screen after a start is drawn with a full refresh.

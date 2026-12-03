@@ -382,7 +382,9 @@ uint8_t CrossPointSettings::defaultUiScale() {
 }
 
 uint8_t CrossPointSettings::defaultIndexingMethod() {
-#if FREEINK_MCU_S3 || FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The Metalio E-Ink 4 Plus lays out a whole chapter quickly enough that the
+  // exact chapter page count is worth the wait, so it keeps Full Section.
+#if FREEINK_MCU_S3
   return INDEXING_INCREMENTAL;
 #else
   return INDEXING_FULL_SECTION;
