@@ -27,6 +27,11 @@
 #include "util/FontFamilyLabel.h"
 #include "util/FrontlightSchedule.h"
 
+// Only this board has the header: the simulator brings its own HAL.
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+#include <HalPanelVcom.h>
+#endif
+
 inline std::string fontSizePointLabel(const uint8_t pointSize) { return std::to_string(pointSize) + " pt"; }
 
 inline SettingInfo buildBuiltinFontSizeSetting() {
@@ -63,6 +68,39 @@ inline SettingInfo buildSdFontSizeSetting(const SdCardFontFamilyInfo& family) {
   }
   return s;
 }
+
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+inline std::string panelVcomLabel(const uint16_t millivolts) { return std::to_string(millivolts) + " mV"; }
+
+// Panel VCOM choices: the automatic value first (the factory's panel record if
+// the reader has one, else the driver's default), then fixed values to compare
+// by eye, 1000..2000 mV like the vendor firmware's "black depth" levels.
+inline SettingInfo buildPanelVcomSetting() {
+  constexpr uint16_t FIRST_MV = 1000;
+  constexpr uint16_t LAST_MV = 2000;
+  constexpr uint16_t STEP_MV = 100;
+  SettingInfo s;
+  s.nameId = StrId::STR_PANEL_VCOM;
+  s.type = SettingType::ENUM;
+  s.valuePtr = &CrossPointSettings::panelVcom;
+  s.key = "panelVcom";
+  s.category = StrId::STR_CAT_DISPLAY;
+
+  const size_t count = 1 + (LAST_MV - FIRST_MV) / STEP_MV + 1;
+  s.enumStringValues.reserve(count);
+  s.enumRawValues.reserve(count);
+  const bool fromRecord = SETTINGS.hasPanelVcomRecord();
+  const uint16_t automatic = fromRecord ? SETTINGS.panelVcomRecordMv : HalPanelVcom::DEFAULT_MV;
+  const StrId automaticName = fromRecord ? StrId::STR_PANEL_VCOM_LABEL : StrId::STR_DEFAULT_VALUE;
+  s.enumStringValues.push_back(std::string(I18N.get(automaticName)) + " (" + panelVcomLabel(automatic) + ")");
+  s.enumRawValues.push_back(CrossPointSettings::PANEL_VCOM_AUTO);
+  for (uint16_t mv = FIRST_MV; mv <= LAST_MV; mv += STEP_MV) {
+    s.enumStringValues.push_back(panelVcomLabel(mv));
+    s.enumRawValues.push_back(static_cast<uint8_t>(mv / 10));
+  }
+  return s;
+}
+#endif
 
 inline void removeEnumRawValue(SettingInfo& setting, const uint8_t rawValue) {
   const auto it = std::find(setting.enumRawValues.begin(), setting.enumRawValues.end(), rawValue);
@@ -633,7 +671,15 @@ inline constexpr size_t SLIDE_SWITCH_SETTINGS_COUNT = 1;
 inline constexpr size_t SLIDE_SWITCH_SETTINGS_COUNT = 0;
 #endif
 
-inline size_t getBaseSettingsCapacity() { return BASE_SETTINGS_CAPACITY + 4 + SLIDE_SWITCH_SETTINGS_COUNT; }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+inline constexpr size_t PANEL_VCOM_SETTINGS_COUNT = 2;
+#else
+inline constexpr size_t PANEL_VCOM_SETTINGS_COUNT = 0;
+#endif
+
+inline size_t getBaseSettingsCapacity() {
+  return BASE_SETTINGS_CAPACITY + 4 + SLIDE_SWITCH_SETTINGS_COUNT + PANEL_VCOM_SETTINGS_COUNT;
+}
 
 using SettingVisitor = void (*)(SettingInfo&&, void*);
 // Inspect or move each descriptor during the callback; borrowed references expire on return.
@@ -1067,7 +1113,7 @@ inline std::vector<SettingInfo> buildControlsSideButtonSettingsList(const std::v
 
 inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> displaySettings;
-  displaySettings.reserve(10);
+  displaySettings.reserve(10 + (PANEL_VCOM_SETTINGS_COUNT ? 1 : 0));
 
   auto addDisplaySetting = [&](StrId nameId) {
     const auto it = std::find_if(allSettings.begin(), allSettings.end(),
@@ -1091,6 +1137,9 @@ inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vecto
   }
   addDisplaySetting(StrId::STR_UI_SCALE);
   addDisplaySetting(StrId::STR_SUNLIGHT_FADING_FIX);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  addSettingByKey(displaySettings, allSettings, "panelVcom");
+#endif
 
   return displaySettings;
 }

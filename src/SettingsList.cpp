@@ -346,6 +346,13 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
                          "frontlightBrightness"));
   add(SettingInfo::Value(StrId::STR_WARMTH, &CrossPointSettings::frontlightWarmth, {0, 100, 5}, "frontlightWarmth"));
   add(SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &CrossPointSettings::frontlightOn, "frontlightOn"));
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  add(buildPanelVcomSetting());
+  // The factory's panel record as last read from the Bluetooth audio chip:
+  // persisted, category-less so it stays off the Settings screen.
+  add(SettingInfo::Value16(StrId::STR_PANEL_VCOM_LABEL, &CrossPointSettings::panelVcomRecordMv,
+                           {0, HalPanelVcom::MAX_MV, 1}, "panelVcomRecordMv"));
+#endif
 
   // --- KOReader Sync (web-only, uses KOReaderCredentialStore) ---
   add(SettingInfo::DynamicEnum(

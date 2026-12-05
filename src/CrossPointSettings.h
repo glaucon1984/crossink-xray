@@ -725,6 +725,23 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t frontlightWarmth = 50;  // 0 = cool .. 100 = warm
 #endif
   uint8_t frontlightOn = 0;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Panel VCOM on the Metalio E-Ink 4 Plus, in units of 10 mV (120 = -1.2 V).
+  // Auto follows the factory's panel record when the reader has one, else the
+  // driver's default (see lib/hal/HalPanelVcom.h).
+  static constexpr uint8_t PANEL_VCOM_AUTO = 0;
+  uint8_t panelVcom = PANEL_VCOM_AUTO;
+  // The factory's panel record, read once from the Bluetooth audio chip and
+  // kept here so every boot starts on it: UNREAD until the chip has answered,
+  // NONE if it holds no record, else millivolts.
+  static constexpr uint16_t PANEL_VCOM_RECORD_UNREAD = 0;
+  static constexpr uint16_t PANEL_VCOM_RECORD_NONE = 1;
+  uint16_t panelVcomRecordMv = PANEL_VCOM_RECORD_UNREAD;
+  // The value the panel should run on, in millivolts.
+  uint16_t panelVcomTargetMv() const;
+  // True when panelVcomRecordMv holds a value the panel supply accepts.
+  bool hasPanelVcomRecord() const;
+#endif
 #if FREEINK_DEVICE_PICCO
   enum class SlideSwitchAction : uint8_t { Light, NightMode, TouchControls, TiltPageTurn };
   uint8_t slideSwitchAction = static_cast<uint8_t>(SlideSwitchAction::Light);

@@ -29,6 +29,11 @@
 #include "util/ReaderStatusBarJson.h"
 #include "util/TwoFingerSwipe.h"
 
+// Only this board has the header: the simulator brings its own HAL.
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+#include <HalPanelVcom.h>
+#endif
+
 bool CrossPointSettings::fadingFixSupported() {
   const auto board = BoardConfig::ACTIVE.board;
   if (board == BoardConfig::Board::XteinkX4 || board == BoardConfig::Board::XteinkX3) return true;
@@ -390,6 +395,18 @@ uint8_t CrossPointSettings::defaultIndexingMethod() {
   return INDEXING_FULL_SECTION;
 #endif
 }
+
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+bool CrossPointSettings::hasPanelVcomRecord() const {
+  return panelVcomRecordMv >= HalPanelVcom::MIN_MV && panelVcomRecordMv <= HalPanelVcom::MAX_MV &&
+         panelVcomRecordMv % 10 == 0;
+}
+
+uint16_t CrossPointSettings::panelVcomTargetMv() const {
+  if (panelVcom != PANEL_VCOM_AUTO) return static_cast<uint16_t>(panelVcom) * 10;
+  return hasPanelVcomRecord() ? panelVcomRecordMv : HalPanelVcom::DEFAULT_MV;
+}
+#endif
 
 uint8_t CrossPointSettings::sleepTimeoutEnumToMinutes(const uint8_t legacyValue) {
   switch (legacyValue) {

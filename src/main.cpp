@@ -83,6 +83,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include <esp_system.h>
 #endif
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
+#include <HalPanelVcom.h>
 #include <WiFi.h>
 #include <esp_wifi.h>
 #endif
@@ -1713,6 +1714,12 @@ void setup() {
   // Apply brightness and wake policy only after the saved settings are loaded.
   Frontlight.initializeHardware();
   SETTINGS.loadFromFile();
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  HalPanelVcom::setMv(SETTINGS.panelVcomTargetMv());
+  // The factory's panel record is read once, in the background (the Bluetooth
+  // audio chip takes a second or two); syncPanelVcom() stores the answer.
+  if (SETTINGS.panelVcomRecordMv == CrossPointSettings::PANEL_VCOM_RECORD_UNREAD) HalPanelVcom::startRecordRead();
+#endif
 #if FREEINK_DEVICE_EEGO_A4
   // Up + Down resets EEGO, so every boot must restore touch as the recovery path.
   SETTINGS.disableReaderTouchscreen = 0;
@@ -2055,6 +2062,24 @@ static void idleDisplayWhileAwake() {
 #endif
 }
 
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+// Keeps the panel supply on the Panel Voltage setting, and stores the factory's
+// panel record once the background read started in setup() has an answer. A
+// chip that did not answer is asked again at the next boot.
+void syncPanelVcom() {
+  if (SETTINGS.panelVcomRecordMv == CrossPointSettings::PANEL_VCOM_RECORD_UNREAD) {
+    uint16_t recordMv = 0;
+    const auto state = HalPanelVcom::recordState(&recordMv);
+    const bool found = state == HalPanelVcom::RecordState::Found;
+    if (found || state == HalPanelVcom::RecordState::NoRecord) {
+      SETTINGS.panelVcomRecordMv = found ? recordMv : CrossPointSettings::PANEL_VCOM_RECORD_NONE;
+      if (!SETTINGS.saveToFile()) LOG_ERR("VCOM", "Could not save the factory panel record");
+    }
+  }
+  HalPanelVcom::setMv(SETTINGS.panelVcomTargetMv());
+}
+#endif
+
 void loop() {
   static unsigned long maxLoopDuration = 0;
   const unsigned long loopStartTime = millis();
@@ -2116,6 +2141,9 @@ void loop() {
   }
 
   renderer.setFadingFix(SETTINGS.fadingFix && CrossPointSettings::fadingFixSupported());
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  syncPanelVcom();
+#endif
 
   // ROM logging works even when Arduino Serial reports no connected listener.
   if ((Serial || FREEINK_LOG_TRANSPORT == FREEINK_LOG_TRANSPORT_ROM_PRINTF) && millis() - lastMemPrint >= 10000) {

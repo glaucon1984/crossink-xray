@@ -41,6 +41,11 @@ The port was first made from the branch at `d5bdf87d`. On 2026-12-03 it took the
 - a gray screen is copied to the panel faster;
 - the larger reading sizes and the frontlight default described above.
 
+On 2026-12-05 the branch had not moved. Two things were taken from elsewhere:
+
+- from the FreeInk SDK's pull request 166, its one commit past the revision above (`de79961`): on a page with pictures the two extra grays are lighter, a third and two thirds of the way from black to the paper, because the levels used for text edges left pictures dark;
+- from the vendor's own firmware ([CloudZao/Metalio-E-INK4-Plus](https://github.com/CloudZao/Metalio-E-INK4-Plus), v2.0.86), the shorter wait when the panel supply powers up and the factory's panel voltage, both described below.
+
 Not brought over, because CrossInk does these things differently and each needs its own design here:
 
 - **Actions for the side shortcut key.** CrossPoint lets you choose what a tap, a double tap and a long press of BOOT do. Here BOOT is still Confirm and nothing else.
@@ -51,11 +56,25 @@ CrossPoint's fix that re-renders a book page with grays when a reader menu close
 
 ## Panel supply between frames
 
-The SDK revision above keeps the panel's high-voltage supply on for one second after each frame, so that frames in quick succession skip its power-up. On the one reader this build has run on, a screen drawn with a full refresh then slowly faded and showed ghosting. With the supply switched off straight after every frame, as the SDK did before, it did not.
+The SDK revision above keeps the panel's high-voltage supply on for one second after each frame, so that frames in quick succession skip its power-up. This build sets `FREEINK_EPDIY_POWER_HOLD_MS=0` in `platformio.ini`, which switches the supply off straight after every frame. The vendor's firmware does the same, keeping it on only across a page animation.
 
-So this build sets `FREEINK_EPDIY_POWER_HOLD_MS=0` in `platformio.ini`. Every frame waits about 80 ms for the supply again, which typing or scrolling a list may show. Why holding the supply does this is not known: nothing was measured on the board.
+Powering the supply up used to take about 80 ms per frame, 50 ms of it a fixed wait after waking the supply chip (a TPS65185). The vendor's firmware now waits 4 ms, and so does this build: a frame powers up in about 38 ms. When a frame starts within a few milliseconds of the last one the chip can take longer to answer, so the driver keeps asking for up to the old 50 ms before it treats that as a failure.
 
-That build option is not in the FreeInk SDK. It is one commit on top of `4af0c3c1`, in the fork this branch's SDK submodule points at: [glaucon1984/freeink-sdk](https://github.com/glaucon1984/freeink-sdk/tree/xray/metalio-plus-power-hold). Left unset, the SDK holds the supply as before.
+The hold was first turned off on 2026-12-03, after a screen drawn with a full refresh slowly faded and showed more and more ghosting on the one reader this build has run on, and seemed cured by it. That conclusion did not hold up. On 2026-12-05 the fade came back once with the supply already switching off after every frame, and then could not be reproduced, not even with the supply held on for 20 seconds after each frame. What triggers it is not known. It happened around using Wi-Fi, but the one Wi-Fi session that was logged drew every frame without error.
+
+The build option, the shorter wait and the panel voltage code below are commits on top of `4af0c3c1`, in the fork this branch's SDK submodule points at: [glaucon1984/freeink-sdk](https://github.com/glaucon1984/freeink-sdk/tree/xray/metalio-plus-power-hold). Left unset, the SDK holds the supply for a second as before.
+
+## Panel voltage (VCOM)
+
+`Settings > Display > Panel Voltage (VCOM)` sets the voltage the panel's common electrode is held at while a frame is drawn. The right value is individual to each panel and printed on its label, inside the reader.
+
+- **Default** is 1200 mV, the vendor firmware's own default, and the value the drive tables were tuned at. Leave it there unless you know your panel's label.
+- The fixed choices run from 1000 to 2000 mV in steps of 100, the span of the vendor firmware's "black depth" levels. A change applies from the next frame.
+- The vendor's factory stores the label's value in the reader's Bluetooth audio chip, on units whose chip firmware is 1.08 or later, and its firmware uses it from v2.0.80 on. This build asks the chip once, in the background at the first start, and remembers the answer. With a stored value the first choice reads "Panel label" with that value, and the reader uses it. The chip is only read, never written.
+
+What was seen on the test reader, whose chip (firmware V1.00) holds no value: no visible difference in the blacks of a picture between 1200, 1400 and 1600 mV, slightly less ghosting between pages at 1000 mV, and more at 2000 mV. The path with a stored value has not run on any reader.
+
+The supply chip can measure the voltage a panel wants (its kick-back measurement). It was tried here and left out. Read after one second it returns the configured value; left to settle for 40 seconds it reads about 2000 mV from either side, which nothing else on this reader supports.
 
 ## Known gaps
 
