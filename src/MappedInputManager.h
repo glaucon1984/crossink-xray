@@ -109,6 +109,12 @@ class MappedInputManager {
   // when a destination activity must consume the release of the button that
   // opened it.
   bool isPhysicalPressed(Button button) const;
+  // Left, Right, Up and Down by where the keys sit with the page turned. On a
+  // book page of the Metalio E-Ink 4 Plus this ignores its Orientation Aware
+  // switches, for screens that move a cursor and not through pages. On every
+  // other board, and in menus, these are the plain queries.
+  bool wasReleasedByPlace(Button button) const;
+  bool isPressedByPlace(Button button) const;
   const GfxRenderer& getRenderer() const { return renderer; }
   // Ownership changed: queued touches must not activate the incoming screen.
   // Only boards with buffered touch (Metalio) have anything to discard.
@@ -321,6 +327,8 @@ class MappedInputManager {
   // BTN_UP/BTN_DOWN bits whose current or last press came from a bezel page
   // key (Metalio E-Ink 4 Plus) and not from a volume key.
   mutable uint8_t bezelPageKeys = 0;
+  // Set for the length of one wasReleasedByPlace()/isPressedByPlace() call.
+  mutable bool placeQuery = false;
   // On a book page the bezel's page keys are the Left/Right pair (previous and
   // next page), so the side button settings apply to the volume keys alone.
   // In menus both pairs stay Up/Down.

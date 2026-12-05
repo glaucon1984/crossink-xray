@@ -127,10 +127,12 @@ size_t buttonIndex(MappedInputManager::Button button) { return static_cast<size_
 //   turned counter-clockwise  the bezel keys sit on the right edge, right key on top;
 //                             the volume keys on the top edge, volume up at the left
 //   upside down               both pairs keep their axis with the ends exchanged
-MappedInputManager::Button plusReaderRole(const bool bezelKey, const ButtonIndex physical) {
+// byPlace asks for the place alone, as if both pairs followed the orientation.
+MappedInputManager::Button plusReaderRole(const bool bezelKey, const ButtonIndex physical, const bool byPlace = false) {
   using Button = MappedInputManager::Button;
   const bool first = physical == HalGPIO::BTN_UP;  // the bezel's left key, or volume up
-  const bool follows = bezelKey ? SETTINGS.bezelKeysOrientationAware : SETTINGS.sideButtonOrientationAware;
+  const bool follows =
+      byPlace || (bezelKey ? SETTINGS.bezelKeysOrientationAware : SETTINGS.sideButtonOrientationAware);
   const uint8_t orientation = follows ? SETTINGS.orientation : static_cast<uint8_t>(CrossPointSettings::PORTRAIT);
   if (bezelKey) {
     switch (orientation) {
@@ -155,9 +157,38 @@ MappedInputManager::Button plusReaderRole(const bool bezelKey, const ButtonIndex
       return first ? Button::Up : Button::Down;
   }
 }
+
+// What a short press does in a role on a book page: the Volume Buttons page
+// for Up and Down, the Front Buttons page for Left and Right.
+uint8_t plusRoleShortAction(const MappedInputManager::Button role) {
+  switch (role) {
+    case MappedInputManager::Button::Up:
+      return SETTINGS.sideButtonUpShort;
+    case MappedInputManager::Button::Down:
+      return SETTINGS.sideButtonDownShort;
+    case MappedInputManager::Button::Left:
+      return SETTINGS.frontButtonLeftShort;
+    default:
+      return SETTINGS.frontButtonRightShort;
+  }
+}
 #endif
 
 }  // namespace
+
+bool MappedInputManager::wasReleasedByPlace(const Button button) const {
+  placeQuery = true;
+  const bool released = wasReleased(button);
+  placeQuery = false;
+  return released;
+}
+
+bool MappedInputManager::isPressedByPlace(const Button button) const {
+  placeQuery = true;
+  const bool pressed = isPressed(button);
+  placeQuery = false;
+  return pressed;
+}
 
 void MappedInputManager::setMenuMode(const bool enabled) {
   navigationContext.store(static_cast<uint8_t>(renderer.getOrientation()) | (enabled ? MENU_MODE : 0),
@@ -336,10 +367,21 @@ bool MappedInputManager::mapButton(const Button button, bool (HalGPIO::*fn)(uint
   if (bezelAsFront && role) {
     bool event = (button == Button::Left || button == Button::Right) && frontEvent();
     for (const ButtonIndex physical : {HalGPIO::BTN_UP, HalGPIO::BTN_DOWN}) {
-      event = event || (plusReaderRole(true, physical) == button && bezelEvent(physical)) ||
-              (plusReaderRole(false, physical) == button && sideEvent(physical));
+      event = event || (plusReaderRole(true, physical, placeQuery) == button && bezelEvent(physical)) ||
+              (plusReaderRole(false, physical, placeQuery) == button && sideEvent(physical));
     }
     return event;
+  }
+  // Paging outside the page itself (dictionary definitions): a key pages when
+  // the role it plays has a page turn as its short press.
+  if (bezelAsFront && (button == Button::PageBack || button == Button::PageForward)) {
+    const uint8_t pageTurn =
+        button == Button::PageBack ? CrossPointSettings::PREVIOUS_PAGE : CrossPointSettings::PAGE_TURN;
+    for (const ButtonIndex physical : {HalGPIO::BTN_UP, HalGPIO::BTN_DOWN}) {
+      if (plusRoleShortAction(plusReaderRole(true, physical)) == pageTurn && bezelEvent(physical)) return true;
+      if (plusRoleShortAction(plusReaderRole(false, physical)) == pageTurn && sideEvent(physical)) return true;
+    }
+    return false;
   }
 #endif
 

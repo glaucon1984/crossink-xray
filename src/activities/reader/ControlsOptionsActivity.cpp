@@ -405,6 +405,7 @@ void ControlsOptionsActivity::buildOptionsScreen(UiApp::ScreenType& screen) {
     titleRect.x = static_cast<int16_t>(titleRect.x + sidePadding);
     titleRect.width = static_cast<int16_t>(titleRect.width > sidePadding * 2 ? titleRect.width - sidePadding * 2 : 0);
     screen.target().text(titleRect, I18N.get(submenuTitleId), titleStyle);
+    drawControlsSubmenuNote(screen, activeSubmenu, sidePadding, static_cast<int16_t>(metrics.verticalSpacing));
   }
 
   const auto& currentSettingsList = *currentSettings;

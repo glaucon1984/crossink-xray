@@ -58,6 +58,8 @@ On a book page each key does what its page under **Settings > Controls** says. T
   | Landscape, reader turned counter-clockwise | right key Up, left key Down | volume up Left, volume down Right |
   | Inverted | right key Left, left key Right | volume down Up, volume up Down |
 
+  **Dictionary screens.** A definition is paged by any key whose place has a page turn as its short press, so the same keys page the book and the definition in every orientation. Choosing a word (Look Up, clippings) moves the cursor by where the keys sit with the page turned, whatever the two switches say: the keys along the side move it between lines, the keys along the top or bottom between words.
+
   With both on, the keys along the side of the turned reader do what the Volume Buttons page says and the keys along its top or bottom do what the Front Buttons page says. With one on, two pairs can share a place in landscape and then do the same thing. Before this the volume keys' Orientation Aware exchanged Up and Down in every orientation but portrait; in landscape it now gives them Left and Right.
 - In plain text and XTC books Select's long press knows fewer actions than in an EPUB, as the Confirm long press does on the other readers.
 
@@ -124,7 +126,7 @@ The code is one commit in the SDK fork above and one in a fork of its display dr
 
 - Used on one reader only, and only in part (see above).
 - No BLE page turner and no haptics: CrossInk has neither.
-- Two-finger gestures need one finger above the other. On the reader this was tried on, the touch controller reported two fingers held side by side, at the same height, as a single touch midway between them, even 3 cm apart. A two-finger swipe up or down with the fingers side by side is therefore taken for a one-finger swipe. The one-finger slides under **Settings > Controls > Taps & Gestures > Edge Gestures** can carry the same actions.
+- Two-finger gestures need one finger above the other. On the reader this was tried on, the touch controller reported two fingers held side by side, at the same height, as a single touch midway between them, even 3 cm apart. A two-finger swipe up or down with the fingers side by side is therefore taken for a one-finger swipe. The one-finger slides under **Settings > Controls > Taps & Gestures > Edge Gestures** can carry the same actions. The **Two-finger Swipe** page says so under its title on this board.
 - Light sleep is not used; the SDK notes say it corrupts the frame buffers on this chip for now.
 - Going from a book straight to the Library or the File Browser uses a fast refresh, which can leave a faint trace of the page. Going through Home refreshes cleanly.
 - Icons CrossPoint has no large artwork for are enlarged from the small ones and look softer than their neighbours.

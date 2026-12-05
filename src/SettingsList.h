@@ -1027,6 +1027,34 @@ inline bool controlsSubmenuGroupsByButton(const SettingAction submenu) {
          (PLUS_CONTROLS_SUBMENU_COUNT != 0 && submenu == SettingAction::ControlsFrontButtons);
 }
 
+// A short paragraph under a Controls submenu's title, for what its rows cannot
+// say. Only the Metalio E-Ink 4 Plus has one: its touch controller reads two
+// fingers at the same height as one, which Two-finger Swipe has to tell.
+template <typename Screen>
+void drawControlsSubmenuNote(Screen& screen, const SettingAction submenu, const int16_t sidePadding,
+                             const int16_t gap) {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (submenu != SettingAction::ControlsTwoFingerSwipe) return;
+  auto style = screen.theme().smallText;
+  const char* text = tr(STR_TWO_FINGER_SWIPE_NOTE);
+  const int width = screen.body().width - sidePadding * 2;
+  if (width <= 0) return;
+  // Wrapping at words needs a little more room than the bare width divided out.
+  const int textWidth = screen.target().measureText(style.font, text, style).width;
+  const int lines = std::clamp((textWidth + textWidth / 8 + width - 1) / width, 1, 4);
+  style.maxLines = static_cast<uint8_t>(lines);
+  auto rect = screen.takeTop(static_cast<int16_t>(lines * screen.target().lineHeight(style.font)), gap);
+  rect.x = static_cast<int16_t>(rect.x + sidePadding);
+  rect.width = static_cast<int16_t>(width);
+  screen.target().text(rect, text, style);
+#else
+  (void)screen;
+  (void)submenu;
+  (void)sidePadding;
+  (void)gap;
+#endif
+}
+
 // A copy of a setting under another row label, for a submenu whose section or
 // title already says which button the row belongs to.
 inline void addSettingByKeyAs(std::vector<SettingInfo>& target, const std::vector<SettingInfo>& allSettings,
