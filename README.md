@@ -19,9 +19,30 @@ Firmware files are on the [releases page](https://github.com/glaucon1984/crossin
 | Reader | Branch | State |
 | --- | --- | --- |
 | Xteink X4 Pro | [`feat/xray`](https://github.com/glaucon1984/crossink-xray/tree/feat/xray) | Built and used on one X4 Pro. |
-| Metalio E-Ink 4 Plus | [`feat/metalio-eink4plus`](https://github.com/glaucon1984/crossink-xray/tree/feat/metalio-eink4plus) | Experimental port of CrossPoint Reader's unmerged board support. It builds, but has never run on a device. See [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md). |
+| Metalio E-Ink 4 Plus | [`feat/metalio-eink4plus`](https://github.com/glaucon1984/crossink-xray/tree/feat/metalio-eink4plus) | Runs on one reader, in regular use since 2026-12-03. See [The Metalio E-Ink 4 Plus build](#the-metalio-e-ink-4-plus-build) below. |
 
 No other reader is built or tested here.
+
+### The Metalio E-Ink 4 Plus build
+
+CrossInk does not support this reader. This build starts from two other projects:
+
+- **CrossPoint Reader's board support.** Its unmerged [`feat-metalio-eink4plus`](https://github.com/crosspoint-reader/crosspoint-reader/pull/4277) branch and the [FreeInk SDK revision](https://github.com/Free-Ink/freeink-sdk/pull/166) that branch needs, re-applied by hand to CrossInk: the board itself, an interface drawn 1.5 times larger with sharp text, the gray interface outside books, 16-level sleep images, and lighter grays for pictures in books.
+- **The vendor's own firmware**, [CloudZao/Metalio-E-INK4-Plus](https://github.com/CloudZao/Metalio-E-INK4-Plus). The SDK's display driver for this panel and its waveform tables come from there. From its later versions this build also takes the short wake-up of the panel's supply, the panel voltage the factory stores for each reader, and the page wipe that the page turn animation here is built on.
+
+What this build adds for the reader:
+
+- **Settings for every key on a book page.** The bezel's left and right keys, the volume keys and the Select key above them each have their own actions under `Settings > Controls`, Select with a double press as well as a short and a long one. Each pair of keys can follow the reader's orientation. In the Library's cover grid the volume keys move by a row and the bezel's keys by a cover.
+- **A better picture.** Covers on Home and in the Library in real grays where the port drew dot patterns, flat gray highlights and progress bars, and Home and the Library drawn clean, without traces of the screen before. `Settings > Display > Panel Voltage (VCOM)` sets the panel's voltage.
+- **Faster page turns.** The next page is drawn while you read the current one, and text starts to change the moment a frame begins. With anti-aliased text, the wait between a forward turn and the page starting to change went from about 530 ms to about 210 ms on the one reader this was measured on. The finished page is the same.
+- **A page turn animation**: the new page sweeps in across the screen, as on the vendor's firmware. It can be turned off.
+- **A faster Library.** Moving through the cover grid takes about 0.65 s a step where it took about 1.8 s.
+- **Exact chapter page counts** from the first page, and an interface that starts at the Large scale.
+- **X-Ray**, as on the X4 Pro.
+
+It runs on one reader. Menus and settings, touch, every key, reading EPUBs, the frontlight and KOReader progress sync over Wi-Fi are in regular use there; each release says what was checked for it and what was not. [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md) has the details, the known gaps, and how to build and flash.
+
+**The first flash replaces the factory bootloader, and no factory image is published for this reader.** Back up the whole flash before writing anything; the release notes say how.
 
 ### What else differs from CrossInk
 
