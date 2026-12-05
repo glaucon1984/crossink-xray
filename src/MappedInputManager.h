@@ -115,6 +115,10 @@ class MappedInputManager {
   // other board, and in menus, these are the plain queries.
   bool wasReleasedByPlace(Button button) const;
   bool isPressedByPlace(Button button) const;
+  // Metalio E-Ink 4 Plus: the bezel's page keys and the volume keys arrive as
+  // the same Up and Down. True when the press of `button` (Up or Down) that is
+  // down, or was released last, came from a bezel key. False on other boards.
+  bool upDownPressIsBezelKey(Button button) const;
   const GfxRenderer& getRenderer() const { return renderer; }
   // Ownership changed: queued touches must not activate the incoming screen.
   // Only boards with buffered touch (Metalio) have anything to discard.

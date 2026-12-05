@@ -225,6 +225,11 @@ void MappedInputManager::update() const {
   }
 }
 
+bool MappedInputManager::upDownPressIsBezelKey(const Button button) const {
+  if (button != Button::Up && button != Button::Down) return false;
+  return bezelPageKeys & (1u << mappedSideButtonFor(button));
+}
+
 bool MappedInputManager::bezelKeysActAsFrontPair() const {
   return readerMode && !(navigationContext.load(std::memory_order_relaxed) & MENU_MODE);
 }

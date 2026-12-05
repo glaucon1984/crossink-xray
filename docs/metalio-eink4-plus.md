@@ -28,7 +28,7 @@ What the port brings over:
 - **Interface size.** Without saved settings, UI Scale starts at Large.
 - **Indexing.** Without saved settings, Indexing Method starts at Full Section, as on the smaller readers. Earlier builds of this port started at Incremental, which shows the chapter's page total as an estimate (marked `~`) until you reach the chapter's end; on one book the estimate was 44 pages and the chapter had 54.
 - **Keys.** There is no row of four front buttons. The volume keys and the bezel's left and right keys turn pages; the bezel's home key and the touchscreen do the rest. The key above the volume keys is Select (the board calls it BOOT): it confirms in menus.
-- **Keys in a book.** Every key has its own page under **Settings > Controls**, see [Keys in a book](#keys-in-a-book) below. In menus both pairs move the selection and Select confirms; that cannot be changed.
+- **Keys in a book.** Every key has its own page under **Settings > Controls**, see [Keys in a book](#keys-in-a-book) below. In menus both pairs move the selection and Select confirms; that cannot be changed. The one exception is [the Library's cover grid](#the-librarys-cover-grid), where the volume keys move by a row.
 - **Sleep is power-off.** Sleeping cuts power, and the power key starts the reader again from cold. The first screen after a start is drawn with a full refresh.
 - **Reader menus are black and white.** The chapter list, the reader drawer, bookmarks and the other screens opened from a book are drawn without the gray edge levels the rest of the interface has.
 
@@ -121,6 +121,14 @@ Since 2026-12-05 this build sets `CROSSPOINT_GRAY_UI_FULL_TONE=1` in `platformio
 
 The Library's own check of a grid thumbnail did not ask for the gray copy, so its covers stayed dotted with the full mode on; it does now.
 
+## The Library's cover grid
+
+Three things in the Library's grid of covers (Recently Read shown as a grid) are particular to this board. All three date from 2026-12-05.
+
+- **The volume keys move by a row, the bezel's keys by a cover.** Both pairs reach the firmware as Up and Down, and everywhere else in the menus both move the selection one step. In the grid the volume keys go up and down a row and the bezel's left and right keys go to the cover before or after. Up from the first row goes to the header's controls, and down from the last row wraps to them. Holding a key of either pair still jumps a page, and the list view still moves one row with either pair.
+- **The drawn covers are kept between frames.** A selection move used to redraw the page from the card: nine thumbnail files, each with its gray copy. On the test reader that drawing took about 1.2 s for a full page; put back from memory it takes about 0.06 s. What is left of a selection move is the panel's own time for a gray frame, about 0.6 s. A kept cover is dropped when another book takes its place, when its thumbnail is made again, and after a book action. This costs up to about 0.9 MB of PSRAM while the Library is open.
+- **The first frame and every change of page are drawn clean**, every pixel driven, where the Library used to update only the pixels that changed. That left traces of the screen before and of the covers of the page before. Selection moves stay changed-pixels updates.
+
 ## Page turn animation
 
 `Settings > Display > Page Turn Animation` (on by default) makes a page turn in an EPUB sweep across the screen: right to left for the next page, left to right for the previous one, in every orientation. The idea and the driver's wipe mode come from the vendor's firmware, where a wipe is the default page effect.
@@ -142,7 +150,7 @@ The code is one commit in the SDK fork above and one in a fork of its display dr
 - No BLE page turner and no haptics: CrossInk has neither.
 - Two-finger gestures need one finger above the other. On the reader this was tried on, the touch controller reported two fingers held side by side, at the same height, as a single touch midway between them, even 3 cm apart. A two-finger swipe up or down with the fingers side by side is therefore taken for a one-finger swipe. The one-finger slides under **Settings > Controls > Taps & Gestures > Edge Gestures** can carry the same actions. The **Two-finger Swipe** page says so under its title on this board.
 - Light sleep is not used; the SDK notes say it corrupts the frame buffers on this chip for now.
-- Going from a book straight to the Library or the File Browser uses a fast refresh, which can leave a faint trace of the page. Going through Home refreshes cleanly.
+- Going from a book straight to the File Browser uses a fast refresh, which can leave a faint trace of the page. Going through Home refreshes cleanly, and so does the Library since 2026-12-05.
 - Icons CrossPoint has no large artwork for are enlarged from the small ones and look softer than their neighbours.
 - A custom boot image should be 684×1216 or smaller.
 - The Home screen re-reads the cover on every redraw, and unlocking Quick Lock repaints the whole screen: the snapshots those two use are larger than CrossInk allows for here. Slower, not wrong.
