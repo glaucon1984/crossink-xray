@@ -129,6 +129,8 @@ Three things in the Library's grid of covers (Recently Read shown as a grid) are
 - **The drawn covers are kept between frames.** A selection move used to redraw the page from the card: nine thumbnail files, each with its gray copy. On the test reader that drawing took about 1.2 s for a full page; put back from memory it takes about 0.06 s. What is left of a selection move is the panel's own time for a gray frame, about 0.6 s. A kept cover is dropped when another book takes its place, when its thumbnail is made again, and after a book action. This costs up to about 0.9 MB of PSRAM while the Library is open.
 - **The first frame and every change of page are drawn clean**, every pixel driven, where the Library used to update only the pixels that changed. That left traces of the screen before and of the covers of the page before. Selection moves stay changed-pixels updates.
 
+Home is drawn clean every time it opens as well, from the same date. CrossPoint's branch does that only when Home opens from a book; with gray covers and fills on the other screens, their traces showed on Home too.
+
 ## Page turn animation
 
 `Settings > Display > Page Turn Animation` (on by default) makes a page turn in an EPUB sweep across the screen: right to left for the next page, left to right for the previous one, in every orientation. The idea and the driver's wipe mode come from the vendor's firmware, where a wipe is the default page effect.
@@ -150,7 +152,7 @@ The code is one commit in the SDK fork above and one in a fork of its display dr
 - No BLE page turner and no haptics: CrossInk has neither.
 - Two-finger gestures need one finger above the other. On the reader this was tried on, the touch controller reported two fingers held side by side, at the same height, as a single touch midway between them, even 3 cm apart. A two-finger swipe up or down with the fingers side by side is therefore taken for a one-finger swipe. The one-finger slides under **Settings > Controls > Taps & Gestures > Edge Gestures** can carry the same actions. The **Two-finger Swipe** page says so under its title on this board.
 - Light sleep is not used; the SDK notes say it corrupts the frame buffers on this chip for now.
-- Going from a book straight to the File Browser uses a fast refresh, which can leave a faint trace of the page. Going through Home refreshes cleanly, and so does the Library since 2026-12-05.
+- Going from a book straight to the File Browser uses a fast refresh, which can leave a faint trace of the page. Home and the Library open with a clean frame since 2026-12-05.
 - Icons CrossPoint has no large artwork for are enlarged from the small ones and look softer than their neighbours.
 - A custom boot image should be 684×1216 or smaller.
 - The Home screen re-reads the cover on every redraw, and unlocking Quick Lock repaints the whole screen: the snapshots those two use are larger than CrossInk allows for here. Slower, not wrong.
