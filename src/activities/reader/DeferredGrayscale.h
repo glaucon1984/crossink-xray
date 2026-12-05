@@ -85,4 +85,20 @@ bool displayDeferredGrayscale(GfxRenderer& renderer, int& pagesUntilFullRefresh,
   return true;
 }
 
+// A page whose black-and-white frame is in the framebuffer and whose two AA
+// planes were drawn ahead of time (PreparedPage): the same presentation as
+// displayDeferredGrayscale() gives a combined driver, without drawing anything.
+// Returns false, with nothing displayed, on cleanup turns and for drivers that
+// do not combine the base: the caller takes its usual path.
+inline bool displayPreparedGrayscale(GfxRenderer& renderer, int& pagesUntilFullRefresh, const uint8_t* lsb,
+                                     const uint8_t* msb) {
+  if (pagesUntilFullRefresh <= 1 || !renderer.combinesGrayscaleBase() || !lsb || !msb) return false;
+  renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
+  pagesUntilFullRefresh--;
+  renderer.copyGrayscalePlanes(lsb, msb);
+  renderer.displayGrayBuffer();
+  renderer.cleanupGrayscaleWithFrameBuffer();
+  return true;
+}
+
 }  // namespace ReaderUtils

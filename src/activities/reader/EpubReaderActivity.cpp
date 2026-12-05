@@ -142,9 +142,29 @@ constexpr uint8_t READER_SETTINGS_FLAG_SAFE_MODE = 1 << 4;
 constexpr char READER_SETTINGS_FILE_NAME[] = "/reader_settings.bin";
 constexpr unsigned long RENDER_MODE_TOAST_MS = 1500UL;
 constexpr unsigned long MIN_MANUAL_PAGE_TURN_GAP_MS = 200UL;
+// Per-page render timing in the serial log. LOG_LEVEL 2 prints it as a debug
+// line. -DCROSSINK_PAGE_TURN_TIMING=1 prints a fuller line at any level, for a
+// test build of a board whose environment logs at level 1.
+#ifndef CROSSINK_PAGE_TURN_TIMING
+#define CROSSINK_PAGE_TURN_TIMING 0
+#endif
+#if defined(ENABLE_SERIAL_LOG) && (LOG_LEVEL >= 2 || CROSSINK_PAGE_TURN_TIMING)
+#define READER_RENDER_TIMING 1
+#else
+#define READER_RENDER_TIMING 0
+#endif
+#if CROSSINK_PAGE_TURN_TIMING
+// When the last page turn was decided (0: none waiting) and when the render
+// task last started. Only the timing line reads them.
+std::atomic<unsigned long> turnDecidedAtMs{0};
+std::atomic<unsigned long> renderStartedAtMs{0};
+#endif
 // Shared dwell time for the transient bookmark/completed/tilt confirmations.
 constexpr unsigned long TRANSIENT_FEEDBACK_MS = 1000UL;
 constexpr unsigned long IDLE_SD_FONT_PREWARM_DELAY_MS = 400UL;
+// From a page being shown to its successor being drawn ahead (PreparedPage):
+// long enough that a reader leafing through pages does not start it.
+constexpr unsigned long PREPARE_NEXT_PAGE_DELAY_MS = 100UL;
 constexpr uint32_t IDLE_SD_FONT_PREWARM_MIN_FREE = 64U * 1024U;
 constexpr uint32_t IDLE_SD_FONT_PREWARM_MIN_MAX_ALLOC = 40U * 1024U;
 constexpr unsigned long MIN_READING_STATS_PAGE_MS = 2000UL;
@@ -3064,9 +3084,130 @@ bool EpubReaderActivity::backgroundSectionBuildHasHeap() {
   return false;
 }
 
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+bool EpubReaderActivity::idlePrepareNextPage() {
+  // Only the turn the prepared page is for is worth the work: an ordinary
+  // anti-aliased text page in black on white, shown by the combined pass.
+  const int fontId = activeSectionFontId != 0 ? activeSectionFontId : SETTINGS.getReaderFontId();
+  if (!section || section->isBuilding() || activeFootnotePreview || automaticPageTurnActive ||
+      !renderer.hasFrameBuffer() || pageBufferStale.load(std::memory_order_relaxed) || lastRenderCompleteMs == 0 ||
+      (millis() - lastRenderCompleteMs) < PREPARE_NEXT_PAGE_DELAY_MS || pendingManualPageTurns.hasPending() ||
+      quickActionsPopup.isActive() || renderer.isDisplayInverted() || !ReaderUtils::readerForegroundBlack() ||
+      !renderer.combinesGrayscaleBase() || !renderer.supportsTextGrayscale() || !SETTINGS.textAntiAliasing ||
+      sdFontSystem.fontUsesMonochromeRaster(renderer, fontId, SETTINGS.sdFontFamilyName)) {
+    return false;
+  }
+  const int nextPage = section->currentPage + 1;
+  if (section->currentPage < 0 || nextPage >= section->pageCount) return false;
+  auto& prepared = preparedNextPage;
+  if (prepared.holds(currentSpineIndex, nextPage)) return false;
+  if (prepared.skipSpine == currentSpineIndex && prepared.skipPage == nextPage) return false;
+
+  // A key or a touch the loop is about to act on stops the drawing at its next
+  // page element; the turn it asks for then draws its page itself.
+  const auto inputPending = [](void* context) {
+    const auto* reader = static_cast<EpubReaderActivity*>(context);
+    return gpio.rawInputActive() || reader->mappedInput.hasPendingActivity();
+  };
+  if (inputPending(this)) return false;
+  const auto heap = MemoryBudget::snapshot();
+  if (!MemoryBudget::hasHeap(heap, IDLE_SD_FONT_PREWARM_MIN_FREE, IDLE_SD_FONT_PREWARM_MIN_MAX_ALLOC)) return false;
+  if (!prepared.allocate(renderer.getBufferSize())) return false;
+  prepared.discard();
+
+  const HalPowerManager::Lock powerLock;  // the idle clock would make this four times as long
+#if CROSSINK_PAGE_TURN_TIMING
+  const unsigned long startedAt = millis();
+#endif
+  const auto skipPage = [&]() {
+    prepared.skipSpine = currentSpineIndex;
+    prepared.skipPage = nextPage;
+    return true;
+  };
+  auto page = section->loadPage(nextPage);
+  if (!page) return skipPage();
+  if (page->hasImages() || !page->hasText()) return skipPage();
+
+  const ReaderViewportLayout layout = computeReaderViewportLayout(renderer, false, false);
+  const bool foregroundBlack = ReaderUtils::readerForegroundBlack();
+  const int contentBottom = renderer.getScreenHeight() - layout.marginBottom;
+  const GfxRenderer::TextDarknessScope darkness(renderer, SETTINGS.textDarkness);
+
+  // Glyphs first, as a foreground render does: scan, prepare, then draw.
+  std::optional<FontCacheManager::PrewarmScope> fontScope;
+  if (auto* fcm = renderer.getFontCacheManager()) {
+#if CROSSINK_SCALABLE_FONTS
+    idleTtfJob.reset();  // its scan does not survive this page's own
+#endif
+    fontScope.emplace(*fcm, FontCacheManager::PreparationPolicy::Normal);
+    if (!page->renderText(renderer, fontId, layout.marginLeft, layout.marginTop, true, inputPending, this)) {
+      return true;
+    }
+    if (!fontScope->endScanAndPrewarm()) return skipPage();
+  }
+#if CROSSINK_PAGE_TURN_TIMING
+  const unsigned long fontsAt = millis();
+#endif
+
+  // The three buffers, each drawn as renderContents() draws it into the
+  // framebuffer or a plane: text and ruled lines on the page color, then text
+  // alone for each anti-aliasing plane; publisher page marks on all three.
+  const ReaderRuling ruling{SETTINGS.ruledLines, layout.marginLeft,
+                            renderer.getScreenWidth() - layout.marginLeft - layout.marginRight, contentBottom,
+                            SETTINGS.lineHeightPercent};
+  struct Pass {
+    GfxRenderer::RenderMode mode;
+    uint8_t* target;
+  };
+  const Pass passes[] = {{GfxRenderer::BW, prepared.bw.get()},
+                         {GfxRenderer::GRAYSCALE_LSB, prepared.lsb.get()},
+                         {GfxRenderer::GRAYSCALE_MSB, prepared.msb.get()}};
+  bool drawn = true;
+#if CROSSINK_PAGE_TURN_TIMING
+  unsigned long bwAt = fontsAt;
+#endif
+  for (const Pass& pass : passes) {
+    const bool bw = pass.mode == GfxRenderer::BW;
+    renderer.setRenderMode(pass.mode);
+    renderer.beginStripTarget(pass.target, 0, renderer.getDisplayHeight());
+    renderer.clearScreen(bw ? ReaderUtils::readerBackgroundColor() : 0x00);
+    drawn = page->renderText(renderer, fontId, layout.marginLeft, layout.marginTop, foregroundBlack, inputPending, this);
+    if (drawn) {
+      if (bw) ruling.drawPage(renderer, *page, fontId, layout.marginTop);
+      drawPublisherPageMarkers(renderer, *page, layout.marginTop, contentBottom, foregroundBlack);
+    }
+    renderer.endStripTarget();
+#if CROSSINK_PAGE_TURN_TIMING
+    if (bw) bwAt = millis();
+#endif
+    if (!drawn) break;
+  }
+  renderer.setRenderMode(GfxRenderer::BW);
+  if (drawn) {
+    prepared.spine = currentSpineIndex;
+    prepared.page = nextPage;
+    prepared.layoutSignature = section->layoutSignature();
+    prepared.fontId = fontId;
+    prepared.marginTop = layout.marginTop;
+    prepared.marginRight = layout.marginRight;
+    prepared.marginBottom = layout.marginBottom;
+    prepared.marginLeft = layout.marginLeft;
+    prepared.ready = true;
+  }
+#if CROSSINK_PAGE_TURN_TIMING
+  LOG_INF("ERS", "Prepare ms: page=%d ready=%d load+fonts=%lu bw=%lu gray=%lu total=%lu", nextPage, drawn ? 1 : 0,
+          fontsAt - startedAt, bwAt - fontsAt, millis() - bwAt, millis() - startedAt);
+#endif
+  return true;
+}
+#endif
+
 void EpubReaderActivity::idlePrewarmNextPage() {
   RenderLock lock(*this, RenderLock::Mode::Try);
   if (!lock.ownsLock()) return;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (idlePrepareNextPage()) return;
+#endif
 
 #if CROSSINK_SCALABLE_FONTS
   const int ttfFontId = activeSectionFontId != 0 ? activeSectionFontId : SETTINGS.getReaderFontId();
@@ -6563,8 +6704,14 @@ bool EpubReaderActivity::isAtBookStart() const {
 }
 
 void EpubReaderActivity::pageTurn(bool isForwardTurn, const char* source) {
+#if CROSSINK_PAGE_TURN_TIMING
+  turnDecidedAtMs.store(millis(), std::memory_order_relaxed);
+#endif
   // Keep the chapter alive while the render task can replace it during loading.
   RenderLock lock(*this);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  turnMayUsePreparedPage = false;
+#endif
   if (!activeFootnotePreview) statusBarRelayoutOffset.reset();
   if (!section) {
     clearPendingManualPageTurns();
@@ -6616,6 +6763,9 @@ void EpubReaderActivity::pageTurn(bool isForwardTurn, const char* source) {
     // the live pageCount alone would mistake the build watermark for the end of a giant spine.
     if (section->currentPage < section->pageCount - 1 || section->isBuilding() || section->isPartial()) {
       section->currentPage++;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+      turnMayUsePreparedPage = true;
+#endif
     } else {
       if (shouldQueueCompletionPromptOnChapterExit()) {
         clearPendingManualPageTurns();
@@ -6672,9 +6822,24 @@ void EpubReaderActivity::pageTurn(bool isForwardTurn, const char* source) {
 
 // TODO: Failure handling
 void EpubReaderActivity::render(RenderLock&& lock) {
+#if CROSSINK_PAGE_TURN_TIMING
+  renderStartedAtMs.store(millis(), std::memory_order_relaxed);
+#endif
 #if CROSSINK_SCALABLE_FONTS
   idleTtfReady.store(false, std::memory_order_relaxed);
   idleTtfJob.reset();
+#endif
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The page drawn ahead serves the render of a forward turn inside the
+  // chapter and no other: a render for any other reason may show a page that
+  // has changed (a setting, a clipping, a relayout), so it starts from nothing.
+  // Whatever this render does, the prepared page is spent when it returns.
+  if (!turnMayUsePreparedPage) preparedNextPage.discard();
+  turnMayUsePreparedPage = false;
+  struct SpendPreparedPage {
+    ReaderUtils::PreparedPage& prepared;
+    ~SpendPreparedPage() { prepared.discard(); }
+  } spendPreparedPage{preparedNextPage};
 #endif
   // Also drain on error/end screens and early returns, while the render lock
   // still protects the session. Normal pages drain before starting their timer.
@@ -7983,7 +8148,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
                                         const int orientedMarginRight, const int orientedMarginBottom,
                                         const int orientedMarginLeft, const bool updatePanel) {
   const GfxRenderer::TextDarknessScope darkness(renderer, SETTINGS.textDarkness);
-#if defined(ENABLE_SERIAL_LOG) && LOG_LEVEL >= 2
+#if READER_RENDER_TIMING
   // Log after presentation so serial output does not delay the first pixels.
   // The final stage includes AA rendering, upload, panel waits and history.
   struct RenderTiming {
@@ -7991,13 +8156,35 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     unsigned long previewDone = started;
     unsigned long fontsDone = started;
     unsigned long bwDone = started;
+    unsigned long grayMs = 0;  // drawing the anti-aliasing planes, inside the final stage
     bool composed = false;
+    bool panel = false;
+    bool prepared = false;  // the page had been drawn ahead (PreparedPage)
     ~RenderTiming() {
-      if (composed)
-        LOG_DBG("ERS", "Page render ms: preview=%lu fonts=%lu draw=%lu display=%lu total=%lu", previewDone - started,
-                fontsDone - previewDone, bwDone - fontsDone, millis() - bwDone, millis() - started);
+      if (!composed) return;
+#if CROSSINK_PAGE_TURN_TIMING
+      if (!panel) return;
+      // queue: from the turn being decided to the render task starting.
+      // prep: from there to this function (fonts, section, the page from the card).
+      // show: the final stage without the plane drawing (staging, panel frame, history).
+      const unsigned long now = millis();
+      const unsigned long decided = turnDecidedAtMs.exchange(0, std::memory_order_relaxed);
+      const unsigned long renderStart = renderStartedAtMs.load(std::memory_order_relaxed);
+      const bool turn = decided != 0 && started - decided < 5000UL;
+      const unsigned long prepFrom = started - renderStart < 5000UL ? renderStart : started;
+      const unsigned long queueMs = turn && prepFrom >= decided ? prepFrom - decided : 0;
+      LOG_INF("ERS",
+              "Turn ms: turn=%d queue=%lu prep=%lu preview=%lu fonts=%lu draw=%lu gray=%lu show=%lu total=%lu "
+              "prepared=%d",
+              turn ? 1 : 0, queueMs, started - prepFrom, previewDone - started, fontsDone - previewDone,
+              bwDone - fontsDone, grayMs, now - bwDone - grayMs, now - (turn ? decided : prepFrom), prepared ? 1 : 0);
+#else
+      LOG_DBG("ERS", "Page render ms: preview=%lu fonts=%lu draw=%lu display=%lu total=%lu", previewDone - started,
+              fontsDone - previewDone, bwDone - fontsDone, millis() - bwDone, millis() - started);
+#endif
     }
   } timing;
+  timing.panel = updatePanel;
 #endif
 #if CROSSINK_APP_CAP_TOUCH
   if (mappedInput.hasTouchHardware()) {
@@ -8015,7 +8202,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     }
   }
 #endif
-#if defined(ENABLE_SERIAL_LOG) && LOG_LEVEL >= 2
+#if READER_RENDER_TIMING
   timing.previewDone = millis();
 #endif
   // Font prewarm: scan pass accumulates text, then prewarm, then real render.
@@ -8050,7 +8237,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     }
   }
 
-#if defined(ENABLE_SERIAL_LOG) && LOG_LEVEL >= 2
+#if READER_RENDER_TIMING
   timing.fontsDone = millis();
 #endif
 #if CROSSINK_APP_CAP_TOUCH
@@ -8091,6 +8278,23 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   }
   const bool pageHasImagesNeedingDecode =
       !deferImageLoading && pageHasImages && page->hasImagesNeedingDecode(needsImageGrayscale);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The page drawn ahead stands in for the drawing below when it is this page,
+  // drawn as this call would draw it, and the frame goes out the way it was
+  // prepared for: an ordinary anti-aliased text turn. render() has already
+  // discarded it unless this is the render of a forward turn.
+  const bool usePreparedPage =
+      updatePanel && !pageHasImages && needsTextGrayscale && !needsImageGrayscale && !activeFootnotePreview &&
+      !renderer.isDisplayInverted() && pagesUntilFullRefresh > 1 && renderer.combinesGrayscaleBase() && section &&
+      preparedNextPage.holds(currentSpineIndex, section->currentPage) &&
+      preparedNextPage.layoutSignature == section->layoutSignature() && preparedNextPage.fontId == fontId &&
+      preparedNextPage.marginTop == orientedMarginTop && preparedNextPage.marginRight == orientedMarginRight &&
+      preparedNextPage.marginBottom == orientedMarginBottom && preparedNextPage.marginLeft == orientedMarginLeft &&
+      renderer.hasFrameBuffer() && preparedNextPage.bytes == renderer.getBufferSize();
+#if READER_RENDER_TIMING
+  timing.prepared = usePreparedPage;
+#endif
+#endif
 
   if (updatePanel) {
     // First-page glyph and image checks can be slower than opening the book.
@@ -8140,6 +8344,9 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
 
   bool imageReplayOk = true;
   const auto composeGrayscaleBuffer = [&]() {
+#if READER_RENDER_TIMING
+    const unsigned long grayStarted = millis();
+#endif
     if (needsTextGrayscale) {
       page->renderText(renderer, fontId, orientedMarginLeft, orientedMarginTop, foregroundBlack);
     }
@@ -8147,6 +8354,9 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
       imageReplayOk = page->renderImages(renderer, fontId, orientedMarginLeft, orientedMarginTop) && imageReplayOk;
     }
     finalizeBufferComposition();
+#if READER_RENDER_TIMING
+    timing.grayMs += millis() - grayStarted;
+#endif
   };
   if (updatePanel && pageHasImagesNeedingDecode) {
     drawTextAndRules();
@@ -8166,9 +8376,20 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     loan.end();
     renderer.clearScreen(ReaderUtils::readerBackgroundColor());
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (usePreparedPage) {
+    // The prepared frame is the page as composePageBuffer() draws it, less the
+    // clipping marks, which are matched against the page being shown.
+    memcpy(renderer.getFrameBuffer(), preparedNextPage.bw.get(), preparedNextPage.bytes);
+    drawClippingHighlights(*page, fontId, orientedMarginTop, orientedMarginLeft);
+  } else {
+    composePageBuffer();
+  }
+#else
   composePageBuffer();
+#endif
   renderStatusBar();
-#if defined(ENABLE_SERIAL_LOG) && LOG_LEVEL >= 2
+#if READER_RENDER_TIMING
   timing.bwDone = millis();
   timing.composed = true;
 #endif
@@ -8292,6 +8513,11 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     LOG_ERR("ERS", "Absolute image grayscale unavailable; using overlay");
   }
   const bool needsAnyGrayscale = needsTextGrayscale || needsImageGrayscale;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (usePreparedPage && ReaderUtils::displayPreparedGrayscale(renderer, pagesUntilFullRefresh,
+                                                               preparedNextPage.lsb.get(), preparedNextPage.msb.get()))
+    return true;
+#endif
   if (needsAnyGrayscale && !pageHasImages &&
       ReaderUtils::displayDeferredGrayscale(renderer, pagesUntilFullRefresh, deferredGrayscalePlanes, [&]() {
         composeGrayscaleBuffer();

@@ -23,6 +23,7 @@
 #include "BookmarkStore.h"
 #include "DailyReadingStats.h"
 #include "DeferredGrayscale.h"
+#include "PreparedPage.h"
 #include "EndOfBookOptions.h"
 #include "EpubLinkReturnState.h"
 #include "EpubReaderMenuModel.h"
@@ -229,6 +230,17 @@ class EpubReaderActivity final : public Activity {
   int idlePrewarmSpine = -1;
   int idlePrewarmPage = -1;
   int idlePrewarmFontId = 0;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The next page, drawn while this one is read (see PreparedPage). Any render
+  // discards it, except the one a forward turn inside the chapter asks for,
+  // which uses it if it still names that page.
+  ReaderUtils::PreparedPage preparedNextPage;
+  // Set by such a turn and taken by the render it requests.
+  bool turnMayUsePreparedPage = false;
+  // Draws the next page into preparedNextPage. Called with RenderLock held from
+  // the idle loop; a key or touch stops it. True when it used this tick.
+  bool idlePrepareNextPage();
+#endif
   bool paceSampleWarmupPending = true;
   uint32_t sessionStartPaceMillis = 0;
   uint16_t sessionStartPaceSampleCount = 0;

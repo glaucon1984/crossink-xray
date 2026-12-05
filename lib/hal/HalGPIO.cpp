@@ -192,6 +192,13 @@ bool usesMainLoopInputDecoder() { return BoardConfig::isMetalioEInk4() || BoardC
 
 bool HalGPIO::rawInputActive() {
   if (inputMgr.isPowerButtonPhysicallyPressed()) return true;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The Plus's volume keys are inputs of the expander the power key is on. The
+  // check above has just read it and the read is kept for 20 ms, so asking
+  // again costs no bus transfer. Without this an idle reader noticed a volume
+  // key only when its 50 ms wait ran out.
+  if (BoardConfig::isMetalioEInk4Plus() && freeink::metalioplus::readPressedKeys() != 0) return true;
+#endif
   if (inputMgr.touchContactPending()) return true;
   // XteinkAdcLadder profiles hold ladder button numbers in these fields, not GPIOs.
   if (BoardConfig::ACTIVE.inputStyle != BoardConfig::InputStyle::XteinkAdcLadder) {

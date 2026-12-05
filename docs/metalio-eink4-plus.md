@@ -136,7 +136,7 @@ Home is drawn clean every time it opens as well, from the same date. CrossPoint'
 `Settings > Display > Page Turn Animation` (on by default) makes a page turn in an EPUB sweep across the screen: right to left for the next page, left to right for the previous one, in every orientation. The idea and the driver's wipe mode come from the vendor's firmware, where a wipe is the default page effect.
 
 - The page is drawn as ten bands, each starting one waveform phase (16 ms) after the one before, so the sweep takes about 144 ms. Every pixel is driven exactly as on a plain page turn, only later along the sweep.
-- A swept turn takes about 185 ms longer than a plain one (about 810 ms against 625 ms for the frame on the test reader): the nine extra phases, and about 40 ms to prepare the page.
+- A swept turn takes about 185 ms longer than a plain one: the nine extra phases, and about 40 ms to pack the page. Its frame takes about 750 ms on the test reader (about 810 ms before the changes under "Faster page turns" below).
 - Drawn plain, as before: a turn that gets the periodic full refresh, a page with pictures and the page right after one, and a turn with more turns already queued behind it, so a burst of key presses is as quick as without the animation.
 - Other book formats and the rest of the interface are not animated.
 
@@ -145,6 +145,27 @@ The vendor's wipe did not run as it came: its per-pixel lookup is too slow for t
 The serial log shows it: each frame line carries `wipe=` (0 plain, 1 swept, 2 a swept frame that failed and was redrawn, 3 a frame the driver would not sweep), `phase=` (phase period in microseconds) and `row=` (what a row cost the slower line producer).
 
 The code is one commit in the SDK fork above and one in a fork of its display driver, [glaucon1984/epdiy](https://github.com/glaucon1984/epdiy/tree/xray/metalio-plus-wipe), which the SDK fork's submodule points at; that fork's `FREEINK.md` has the details. Seen on the test reader in portrait and landscape; the upside-down orientations use the same two code paths with the direction reversed and were not looked at separately.
+
+## Faster page turns
+
+Since 2026-12-05 a page turn in an EPUB starts to show much sooner. On the test reader, with anti-aliased text and the animation on, the time from the reader deciding to turn until the page visibly starts to change went from about 530 ms to about 210 ms for a forward turn made after a pause on the page, and to about 370 ms for any other turn. The finished page is the same as before: no pixel is driven differently.
+
+Four changes do it, in the order they act during a turn:
+
+- **The volume keys wake an idle reader at once.** After a second without input the main loop waits up to 50 ms between looks at the keys. The touch panel, the bezel's keys and the power key ended that wait early; the volume keys did not. They do now, from the read of the key chip the wait already made for the power key.
+- **The next page is drawn while this one is read.** About a tenth of a second after a page is shown, the reader draws the text of the following page into three spare buffers: the black-and-white frame and the two anti-aliasing planes, 312 KB of PSRAM in all, which takes about 210 ms. A forward turn then has nothing to draw. The status bar and clipping marks are added at the turn, so they are current. A key or a touch stops the drawing at its next line of text.
+- **The panel's supply comes up while the page is prepared**, not after it, so the frame no longer waits about 38 ms for it.
+- **Black and white pixels change from the frame's first phase.** The page-turn waveform table ended every transition together, so text waited about eleven phases (175 ms) for the few pixels with the longest transition, a gray edge where the old page had ink, and nothing visible happened meanwhile. The table used for text pages now starts every transition together. Each pixel gets the sequence it got before, only earlier; gray edges finish a little after the letters. With the animation, the new page now visibly replaces the old one across the sweep. Pages with pictures keep the old table, whose grays arrive together.
+
+Only the render that a forward turn inside a chapter asks for may use a page drawn ahead, and only if it is still that page with the same layout, font and margins. Any other render (a setting, a bookmark, a menu closing, a relayout) discards it and it is drawn again afterwards. Drawn at the turn as before: a backward turn, the first page of a chapter, a page with pictures, the periodic full refresh, turns queued in a burst, and a turn made before the drawing ahead has finished. It is used with anti-aliased text in black on white, not in Night Mode.
+
+A volume key turns the page when it is released, because it has a long press to tell from a short one. With its `Long Press Action` set to Ignore under `Settings > Controls > Volume Buttons` it turns when pressed, as the bezel's keys do.
+
+What is left of the wait on a turn drawn ahead is mostly the display driver's own preparation, about 145 ms: expanding the page to the panel's format, adding the grays, and comparing it with the page on the glass.
+
+Two build flags add timing to the serial log, for test builds: `-DCROSSINK_PAGE_TURN_TIMING=1` writes a `Turn ms:` line per page (from the turn being decided through each drawing pass, and whether the page had been drawn ahead) and a `Prepare ms:` line per page drawn ahead; `-DFREEINK_EPDIY_FRAME_PARTS_LOG=1` makes the display driver write where each frame's time went. Set them in the `PLATFORMIO_BUILD_FLAGS` environment variable. The numbers above are medians from such builds: 23 to 60 turns per figure, one reader, one book.
+
+The waveform table and the driver's timing calls are one more commit in the display driver fork, and the early power-up one more in the SDK fork (see "Page turn animation" above for both).
 
 ## Known gaps
 
