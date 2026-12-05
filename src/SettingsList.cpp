@@ -352,6 +352,8 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
   // persisted, category-less so it stays off the Settings screen.
   add(SettingInfo::Value16(StrId::STR_PANEL_VCOM_LABEL, &CrossPointSettings::panelVcomRecordMv,
                            {0, HalPanelVcom::MAX_MV, 1}, "panelVcomRecordMv"));
+  add(SettingInfo::Toggle(StrId::STR_PAGE_TURN_ANIMATION, &CrossPointSettings::pageTurnAnimation,
+                          "pageTurnAnimation", StrId::STR_CAT_DISPLAY));
 #endif
 
   // --- KOReader Sync (web-only, uses KOReaderCredentialStore) ---

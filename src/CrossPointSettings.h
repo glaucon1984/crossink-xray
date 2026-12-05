@@ -741,6 +741,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint16_t panelVcomTargetMv() const;
   // True when panelVcomRecordMv holds a value the panel supply accepts.
   bool hasPanelVcomRecord() const;
+  // A page turn in a book sweeps across the screen (the panel driver's wipe)
+  // instead of appearing everywhere at once.
+  uint8_t pageTurnAnimation = 1;
 #endif
 #if FREEINK_DEVICE_PICCO
   enum class SlideSwitchAction : uint8_t { Light, NightMode, TouchControls, TiltPageTurn };

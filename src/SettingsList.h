@@ -673,12 +673,15 @@ inline constexpr size_t SLIDE_SWITCH_SETTINGS_COUNT = 0;
 
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
 inline constexpr size_t PANEL_VCOM_SETTINGS_COUNT = 2;
+inline constexpr size_t PAGE_TURN_ANIMATION_SETTINGS_COUNT = 1;
 #else
 inline constexpr size_t PANEL_VCOM_SETTINGS_COUNT = 0;
+inline constexpr size_t PAGE_TURN_ANIMATION_SETTINGS_COUNT = 0;
 #endif
 
 inline size_t getBaseSettingsCapacity() {
-  return BASE_SETTINGS_CAPACITY + 4 + SLIDE_SWITCH_SETTINGS_COUNT + PANEL_VCOM_SETTINGS_COUNT;
+  return BASE_SETTINGS_CAPACITY + 4 + SLIDE_SWITCH_SETTINGS_COUNT + PANEL_VCOM_SETTINGS_COUNT +
+         PAGE_TURN_ANIMATION_SETTINGS_COUNT;
 }
 
 using SettingVisitor = void (*)(SettingInfo&&, void*);
@@ -1113,7 +1116,7 @@ inline std::vector<SettingInfo> buildControlsSideButtonSettingsList(const std::v
 
 inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> displaySettings;
-  displaySettings.reserve(10 + (PANEL_VCOM_SETTINGS_COUNT ? 1 : 0));
+  displaySettings.reserve(10 + (PANEL_VCOM_SETTINGS_COUNT ? 1 : 0) + PAGE_TURN_ANIMATION_SETTINGS_COUNT);
 
   auto addDisplaySetting = [&](StrId nameId) {
     const auto it = std::find_if(allSettings.begin(), allSettings.end(),
@@ -1138,6 +1141,7 @@ inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vecto
   addDisplaySetting(StrId::STR_UI_SCALE);
   addDisplaySetting(StrId::STR_SUNLIGHT_FADING_FIX);
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  addSettingByKey(displaySettings, allSettings, "pageTurnAnimation");
   addSettingByKey(displaySettings, allSettings, "panelVcom");
 #endif
 

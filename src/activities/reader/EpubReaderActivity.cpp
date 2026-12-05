@@ -6585,6 +6585,9 @@ void EpubReaderActivity::pageTurn(bool isForwardTurn, const char* source) {
         return;
       }
     }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+    pendingPageWipe = isForwardTurn ? PageWipe::Forward : PageWipe::Backward;
+#endif
     lastPageTurnTime = millis();
     requestUpdate();
     return;
@@ -6654,6 +6657,9 @@ void EpubReaderActivity::pageTurn(bool isForwardTurn, const char* source) {
       section.reset();
     }
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  pendingPageWipe = isForwardTurn ? PageWipe::Forward : PageWipe::Backward;
+#endif
   lastPageTurnTime = millis();
   requestUpdate();
 }
@@ -8214,6 +8220,17 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   if (!updatePanel) {
     return true;
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // A page turn sweeps its page in. A page with pictures takes several frames
+  // and is drawn plain; so is a turn with more turns queued behind it, which
+  // keeps a burst of turns as quick as without the wipe.
+  if (pendingPageWipe != PageWipe::None) {
+    if (SETTINGS.pageTurnAnimation && !pageHasImages && !pendingManualPageTurns.hasPending()) {
+      renderer.requestPageTurnWipe(pendingPageWipe == PageWipe::Forward);
+    }
+    pendingPageWipe = PageWipe::None;
+  }
+#endif
   const auto displayMonochromePage = [&]() {
     renderer.setRenderMode(GfxRenderer::BW);
     // An optimizer Gray hit may never have extracted the original. Let ZIP

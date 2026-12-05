@@ -4400,6 +4400,32 @@ void GfxRenderer::setReaderRefresh(RefreshContent content) const {
 #endif
 }
 
+void GfxRenderer::requestPageTurnWipe(const bool forward) const {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // A forward turn sweeps toward the reader's left, a backward one toward the
+  // right. Where that is in the frame buffer follows rotateCoordinates().
+  using Wipe = HalDisplay::WipeDirection;
+  Wipe direction = Wipe::None;
+  switch (orientation) {
+    case Portrait:
+      direction = forward ? Wipe::TowardBottom : Wipe::TowardTop;
+      break;
+    case PortraitInverted:
+      direction = forward ? Wipe::TowardTop : Wipe::TowardBottom;
+      break;
+    case LandscapeClockwise:
+      direction = forward ? Wipe::TowardRight : Wipe::TowardLeft;
+      break;
+    case LandscapeCounterClockwise:
+      direction = forward ? Wipe::TowardLeft : Wipe::TowardRight;
+      break;
+  }
+  display.setNextFrameWipe(direction);
+#else
+  (void)forward;
+#endif
+}
+
 bool GfxRenderer::supportsTextGrayscale() const {
 #ifdef SIMULATOR
   return !display.isInverted();

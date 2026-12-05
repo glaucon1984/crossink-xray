@@ -197,6 +197,12 @@ class EpubReaderActivity final : public Activity {
   static constexpr uint8_t HEAP_SHAPE_REDRAW_DICT = 1U << 1;
   unsigned long lastPageTurnTime = 0UL;
   unsigned long pageTurnDuration = 0UL;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Set by a page turn and taken by the render that paints its page, which
+  // then asks the panel for a wipe in that direction. Both run under RenderLock.
+  enum class PageWipe : uint8_t { None, Forward, Backward };
+  PageWipe pendingPageWipe = PageWipe::None;
+#endif
   ManualPageTurnQueue pendingManualPageTurns;
   QueuedTurnRenderingState queuedTurnRendering;
   bool hyphenationPackChecked = false;

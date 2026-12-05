@@ -76,6 +76,21 @@ What was seen on the test reader, whose chip (firmware V1.00) holds no value: no
 
 The supply chip can measure the voltage a panel wants (its kick-back measurement). It was tried here and left out. Read after one second it returns the configured value; left to settle for 40 seconds it reads about 2000 mV from either side, which nothing else on this reader supports.
 
+## Page turn animation
+
+`Settings > Display > Page Turn Animation` (on by default) makes a page turn in an EPUB sweep across the screen: right to left for the next page, left to right for the previous one, in every orientation. The idea and the driver's wipe mode come from the vendor's firmware, where a wipe is the default page effect.
+
+- The page is drawn as ten bands, each starting one waveform phase (16 ms) after the one before, so the sweep takes about 144 ms. Every pixel is driven exactly as on a plain page turn, only later along the sweep.
+- A swept turn takes about 185 ms longer than a plain one (about 810 ms against 625 ms for the frame on the test reader): the nine extra phases, and about 40 ms to prepare the page.
+- Drawn plain, as before: a turn that gets the periodic full refresh, a page with pictures and the page right after one, and a turn with more turns already queued behind it, so a burst of key presses is as quick as without the animation.
+- Other book formats and the rest of the interface are not animated.
+
+The vendor's wipe did not run as it came: its per-pixel lookup is too slow for this panel's line feed in this build, and every swept frame failed in its first phase. A plain page turn already uses about 38 µs of the roughly 40 µs each of the two line producers has per row, most of it reading the page from PSRAM. The driver here packs the page to a 4-bit code per pixel for a swept frame (a text page has at most 16 different old and new level pairs) and uses a 256-byte table per phase, which brings a swept row to about 28 µs. That costs 416 KB of PSRAM from the first swept turn on. If a swept frame's line feed fails anyway, the frame is redrawn plain, and after three such frames the animation stays off until the reader restarts.
+
+The serial log shows it: each frame line carries `wipe=` (0 plain, 1 swept, 2 a swept frame that failed and was redrawn, 3 a frame the driver would not sweep), `phase=` (phase period in microseconds) and `row=` (what a row cost the slower line producer).
+
+The code is one commit in the SDK fork above and one in a fork of its display driver, [glaucon1984/epdiy](https://github.com/glaucon1984/epdiy/tree/xray/metalio-plus-wipe), which the SDK fork's submodule points at; that fork's `FREEINK.md` has the details. Seen on the test reader in portrait and landscape; the upside-down orientations use the same two code paths with the direction reversed and were not looked at separately.
+
 ## Known gaps
 
 - Used on one reader only, and only in part (see above).

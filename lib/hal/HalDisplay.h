@@ -108,6 +108,15 @@ class HalDisplay {
   // Called under RenderLock around book-page presentation, including its AA pass.
   void setReaderRefresh(bool reading);
   void setOverlayFullTone(bool fullTone);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // One-shot: the next fast frame appears as a sweep across the panel instead
+  // of everywhere at once. The direction is in frame-buffer coordinates, not
+  // the renderer's; GfxRenderer::requestPageTurnWipe() does the mapping. Only
+  // this board's panel driver has a wipe, and the simulator's HAL has no such
+  // call, so it is compiled for this board alone.
+  using WipeDirection = EInkDisplay::WipeDirection;
+  void setNextFrameWipe(WipeDirection direction) { einkDisplay.setNextFrameWipe(direction); }
+#endif
   bool displayRetainedGrayscaleOverlay(uint16_t x, uint16_t y, uint16_t width, uint16_t height, bool restore);
   // Restore the controller's old-image plane from the saved Quick Resume frame.
   // Returns false when the SDK or panel cannot support a differential first paint.

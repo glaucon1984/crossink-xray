@@ -533,6 +533,11 @@ class GfxRenderer {
   bool isDisplayInverted() const { return display.isInverted(); }
   enum class RefreshContent { Ui, Text, TwoToneText, Image };
   void setReaderRefresh(RefreshContent content) const;
+  // One-shot: the next fast frame sweeps across the screen like a turning
+  // page, right to left for a forward turn in the current orientation. Call it
+  // right before the page's display call. Does nothing on a panel without a
+  // wipe.
+  void requestPageTurnWipe(bool forward) const;
   bool supportsTextGrayscale() const;
   bool combinesGrayscaleBase() const;
   bool displayRetainedGrayscaleOverlay(int x, int y, int width, int height, bool restore = false) const;
