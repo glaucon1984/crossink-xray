@@ -15,7 +15,7 @@ The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branc
 
 The SDK's display driver for this panel, with its waveform tables, comes from the vendor's own firmware, [CloudZao/Metalio-E-INK4-Plus](https://github.com/CloudZao/Metalio-E-INK4-Plus). This build takes three more things from that firmware's later versions: the short wake-up of the panel's supply, the panel voltage the factory stores for each reader, and the page wipe the page turn animation is built on. The sections below say which is which.
 
-**This port runs on one reader.** It was written to that reader for the first time on 2026-12-03 and has been in regular use there since: menus and settings, touch, every key, reading books, the frontlight with its swipe gestures, and KOReader progress sync over Wi-Fi. Sleep images, the USB drive, firmware update from the SD card and X-Ray have not been checked on it.
+**This port runs on one reader.** It was written to that reader for the first time on 2026-12-03 and has been in regular use there since: menus and settings, touch, every key, reading books, the frontlight with its swipe gestures, and KOReader progress sync over Wi-Fi. X-Ray, the USB drive and the book cover on the sleep screen were checked on it on 2026-12-05, and all three work. Firmware update from the SD card has not been tried on it.
 
 What the port brings over:
 

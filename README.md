@@ -17,7 +17,7 @@ What this build adds for the reader:
 - **Exact chapter page counts** from the first page, and an interface that starts at the Large scale.
 - **X-Ray**, described below.
 
-It runs on one reader. Menus and settings, touch, every key, reading EPUBs, the frontlight and KOReader progress sync over Wi-Fi are in regular use there; each release says what was checked for it and what was not. [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md) has the details, the known gaps, and how to build and flash.
+It runs on one reader. Menus and settings, touch, every key, reading EPUBs, the frontlight and KOReader progress sync over Wi-Fi are in regular use there, and X-Ray, the USB drive and the book cover on the sleep screen have been checked on it and work. Firmware update from the SD card has not been tried. Each release says what was checked for it and what was not. [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md) has the details, the known gaps, and how to build and flash.
 
 **The first flash replaces the factory bootloader, and no factory image is published for this reader.** Back up the whole flash before writing anything; the release notes say how.
 
