@@ -39,6 +39,7 @@ enum class SettingAction {
   ControlsHomeButton,
   ControlsFrontButtons,
   ControlsSideButtons,
+  ControlsSelectButton,
   ControlsTapsGestures,
   ControlsTwoFingerSwipe,
   ControlsEdgeGestures,
@@ -265,6 +266,7 @@ class SettingsActivity final : public Activity {
   std::vector<SettingInfo> controlsHomeButtonSettings;
   std::vector<SettingInfo> controlsFrontButtonSettings;
   std::vector<SettingInfo> controlsSideButtonSettings;
+  std::vector<SettingInfo> controlsSelectButtonSettings;
   std::vector<SettingInfo> controlsTapsGesturesSettings;
   std::vector<SettingInfo> controlsTwoFingerSwipeSettings;
   std::vector<SettingInfo> controlsEdgeGestureSettings;

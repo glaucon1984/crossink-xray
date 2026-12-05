@@ -270,6 +270,15 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
                                    "frontButtonLeftLong"));
   add(buildSideButtonActionSetting(StrId::STR_LONG_PRESS_RIGHT_ACTION, &CrossPointSettings::frontButtonRightLong,
                                    "frontButtonRightLong"));
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  add(buildPlusShortPressSetting(&CrossPointSettings::frontButtonLeftShort, "frontButtonLeftShort", false));
+  add(buildPlusShortPressSetting(&CrossPointSettings::frontButtonRightShort, "frontButtonRightShort", false));
+  add(buildPlusShortPressSetting(&CrossPointSettings::selectButtonShort, "selectButtonShort", true));
+  add(buildPlusShortPressSetting(&CrossPointSettings::selectButtonDouble, "selectButtonDouble", true,
+                                 StrId::STR_DOUBLE_PRESS_ACTION));
+  add(SettingInfo::Toggle(StrId::STR_ORIENTATION_AWARE, &CrossPointSettings::bezelKeysOrientationAware,
+                          "bezelKeysOrientationAware", StrId::STR_CAT_CONTROLS));
+#endif
   add(buildShortcutSetting(StrId::STR_LONG_PRESS_BACK_ACTION, &CrossPointSettings::longPressBackAction,
                            "longPressBackAction", ShortcutOptionCatalog::LongPress));
   add(buildShortcutSetting(StrId::STR_LONG_PRESS_MENU_ACTION, &CrossPointSettings::longPressMenuAction,

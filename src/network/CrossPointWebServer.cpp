@@ -1902,6 +1902,20 @@ void CrossPointWebServer::handleGetSettings() const {
     if (isSideButtonActionSetting(s)) {
       const bool up = settingKeyIs(s, "sideButtonUpShort") || settingKeyIs(s, "sideButtonUpLong");
       doc["name"] = sideButtonGroupLabel(up) + " " + I18N.get(s.nameId);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+    } else if (settingKeyIs(s, "frontButtonLeftShort") || settingKeyIs(s, "frontButtonRightShort")) {
+      // Both are named "Short-press"; say which bezel key, as the device's submenu sections do.
+      doc["name"] = std::string(I18N.get(StrId::STR_FRONT_BUTTONS)) + " " +
+                    I18N.get(settingKeyIs(s, "frontButtonLeftShort") ? StrId::STR_DIR_LEFT : StrId::STR_DIR_RIGHT) +
+                    " " + I18N.get(s.nameId);
+    } else if (settingKeyIs(s, "selectButtonShort") || settingKeyIs(s, "selectButtonDouble")) {
+      doc["name"] = std::string(I18N.get(StrId::STR_SELECT_BUTTON)) + " " + I18N.get(s.nameId);
+    } else if (settingKeyIs(s, "bezelKeysOrientationAware")) {
+      doc["name"] = std::string(I18N.get(StrId::STR_FRONT_BUTTONS)) + " " + I18N.get(s.nameId);
+    } else if (s.valuePtr == &CrossPointSettings::longPressMenuAction) {
+      // The Select key is read as Confirm: "Long-press Menu" is its long press.
+      doc["name"] = std::string(I18N.get(StrId::STR_SELECT_BUTTON)) + " " + I18N.get(StrId::STR_LONG_PRESS_ACTION);
+#endif
     } else {
       doc["name"] = I18N.get(s.nameId);
     }

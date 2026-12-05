@@ -196,6 +196,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     SIDE_ROTATE_COUNTERCLOCKWISE,
     SIDE_ROTATE_CLOCKWISE,
     SIDE_ROTATE_FLIP,
+    // The Select key's own default on the Metalio E-Ink 4 Plus: open the reader menu.
+    SIDE_READER_MENU,
   };
 
   // Font family options (built-in fonts only; SD card fonts use sdFontFamilyName)
@@ -639,6 +641,22 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t longPressButtonBehavior = OFF;  // Legacy binary migration only.
   uint8_t frontButtonLeftLong = IGNORE;
   uint8_t frontButtonRightLong = IGNORE;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Metalio E-Ink 4 Plus, on a book page: what a short press of the bezel's
+  // left and right keys does, and of the Select key above the volume keys
+  // (BOOT, read as Confirm). Their long presses are frontButtonLeftLong,
+  // frontButtonRightLong and longPressMenuAction.
+  uint8_t frontButtonLeftShort = PREVIOUS_PAGE;
+  uint8_t frontButtonRightShort = PAGE_TURN;
+  uint8_t selectButtonShort = SIDE_READER_MENU;
+  // Two presses of Select in quick succession. Anything but IGNORE holds the
+  // short press back until a second press can no longer follow.
+  uint8_t selectButtonDouble = IGNORE;
+  // The bezel's keys follow the reading orientation: turned sideways they are
+  // the Up and Down pair. sideButtonOrientationAware does the same for the
+  // volume keys, which become the Left and Right pair (MappedInputManager).
+  uint8_t bezelKeysOrientationAware = 0;
+#endif
   // UI Theme
   uint8_t uiTheme = LYRA;
   uint8_t swapLibraryFileBrowser = 0;

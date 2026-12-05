@@ -24,6 +24,11 @@ constexpr StrId triggerLabels[] = {StrId::STR_NONE_OPT,
                                    StrId::STR_SIDE_BUTTON_CHORD};
 
 std::string triggerLabel(const QuickActions::Trigger trigger) {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The Select key is read as Confirm, so its long press is the Menu trigger.
+  if (trigger == QuickActions::Trigger::LongMenu)
+    return std::string(tr(STR_SELECT_BUTTON)) + " " + tr(STR_LONG_PRESS_ACTION);
+#endif
   const auto raw = static_cast<uint8_t>(trigger);
   if (raw < std::size(triggerLabels)) return I18N.get(triggerLabels[raw]);
   if (trigger == QuickActions::Trigger::FrontLeftLong || trigger == QuickActions::Trigger::FrontRightLong)
@@ -32,8 +37,14 @@ std::string triggerLabel(const QuickActions::Trigger trigger) {
            tr(STR_LONG_PRESS_ACTION);
   const bool up = trigger == QuickActions::Trigger::SideUpShort || trigger == QuickActions::Trigger::SideUpLong;
   const bool longPress = trigger == QuickActions::Trigger::SideUpLong || trigger == QuickActions::Trigger::SideDownLong;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The side pair is the volume keys alone here.
+  return std::string(tr(STR_VOLUME_BUTTONS)) + " " + (up ? tr(STR_DIR_UP) : tr(STR_DIR_DOWN)) + " " +
+         (longPress ? tr(STR_LONG_PRESS_ACTION) : tr(STR_SHORT_PWR_BTN));
+#else
   return std::string(up ? tr(STR_DIR_LEFT) : tr(STR_DIR_RIGHT)) + "/" + (up ? tr(STR_DIR_UP) : tr(STR_DIR_DOWN)) + " " +
          (longPress ? tr(STR_LONG_PRESS_ACTION) : tr(STR_SHORT_PWR_BTN));
+#endif
 }
 
 std::vector<QuickActions::Trigger> availableTriggers() {
@@ -52,6 +63,12 @@ std::vector<QuickActions::Trigger> availableTriggers() {
     triggers.push_back(QuickActions::Trigger::FrontLeftLong);
     triggers.push_back(QuickActions::Trigger::FrontRightLong);
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Long presses of the bezel's two page keys and of the Select key.
+  triggers.push_back(QuickActions::Trigger::FrontLeftLong);
+  triggers.push_back(QuickActions::Trigger::FrontRightLong);
+  triggers.push_back(QuickActions::Trigger::LongMenu);
+#endif
   if (gpio.hasHomeKey()) {
     triggers.push_back(QuickActions::Trigger::TapHome);
     triggers.push_back(QuickActions::Trigger::LongPressHome);

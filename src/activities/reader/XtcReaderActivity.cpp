@@ -342,7 +342,11 @@ void XtcReaderActivity::loop() {
     return;
   }
 
-  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) || ReaderUtils::isTouchMenuGesture(mappedInput)) {
+  // On the Metalio E-Ink 4 Plus the Select key can carry another short-press
+  // action; readerButtonShortcuts reports it below.
+  const bool confirmOpensMenu =
+      mappedInput.wasReleased(MappedInputManager::Button::Confirm) && !readerButtonShortcuts.queueSelectShortAction();
+  if (confirmOpensMenu || ReaderUtils::isTouchMenuGesture(mappedInput)) {
     openReaderMenu();
     return;
   }
@@ -427,6 +431,10 @@ void XtcReaderActivity::loop() {
         case CrossPointSettings::IGNORE:
           // XTC pages are pre-rendered; font size and rotation do not apply.
           break;
+        case CrossPointSettings::SIDE_READER_MENU:
+          // The Select key's short press, held back while a double press was possible.
+          openReaderMenu();
+          return;
         default: {
           const auto action = static_cast<CrossPointSettings::SHORT_PWRBTN>(side.action);
           if (action == CrossPointSettings::QUICK_LOCK)
@@ -441,7 +449,7 @@ void XtcReaderActivity::loop() {
   }
 
   const auto tilt = detectReaderTiltPageTurn(halTiltSensor, SETTINGS.tiltPageTurn, SETTINGS.tiltNextPageOnly);
-  const bool frontPrev = mappedInput.wasReleased(MappedInputManager::Button::Left);
+  const bool frontPrev = ReaderUtils::wasFrontPageKeyReleased(mappedInput, true);
   const bool powerReleased = mappedInput.wasReleased(MappedInputManager::Button::Power);
   if (longPowerPageTurnHandled && (powerReleased || !mappedInput.isPressed(MappedInputManager::Button::Power))) {
     longPowerPageTurnHandled = false;
@@ -473,7 +481,7 @@ void XtcReaderActivity::loop() {
     longPowerPageTurnHandled = true;
   }
   const bool powerPageTurn = shortPowerTurn || longPowerTurn || timedLongPowerTurn;
-  const bool frontNext = mappedInput.wasReleased(MappedInputManager::Button::Right) || powerPageTurn;
+  const bool frontNext = ReaderUtils::wasFrontPageKeyReleased(mappedInput, false) || powerPageTurn;
 
   const bool prevTriggered = tilt.prev || frontPrev || touch.prev || shortcutPreviousPage;
   const bool nextTriggered = tilt.next || frontNext || touch.next || shortcutPageTurn;

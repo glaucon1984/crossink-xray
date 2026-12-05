@@ -325,6 +325,9 @@ class MappedInputManager {
   // next page), so the side button settings apply to the volume keys alone.
   // In menus both pairs stay Up/Down.
   bool bezelKeysActAsFrontPair() const;
+  // Metalio E-Ink 4 Plus, on a book page: hide the release of the key that is
+  // down in this role (Left, Right, Up or Down). False where roles do not apply.
+  bool suppressReaderRoleRelease(Button button);
   static constexpr size_t LABEL_BUFFER_SIZE = 128;
   mutable std::array<std::array<char, LABEL_BUFFER_SIZE>, 4> labelBuffers{};
   // One-frame synthetic releases let a chord route through the existing

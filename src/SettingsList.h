@@ -135,7 +135,10 @@ inline bool isSideButtonActionSetting(const SettingInfo& setting) {
 }
 
 inline bool isFrontButtonActionSetting(const SettingInfo& setting) {
-  return settingKeyIs(setting, "frontButtonLeftLong") || settingKeyIs(setting, "frontButtonRightLong");
+  // The short- and double-press keys exist on the Metalio E-Ink 4 Plus alone.
+  return settingKeyIs(setting, "frontButtonLeftLong") || settingKeyIs(setting, "frontButtonRightLong") ||
+         settingKeyIs(setting, "frontButtonLeftShort") || settingKeyIs(setting, "frontButtonRightShort") ||
+         settingKeyIs(setting, "selectButtonShort") || settingKeyIs(setting, "selectButtonDouble");
 }
 
 inline std::string sideButtonOptionLabel(const SettingInfo& setting, const uint8_t displayIndex) {
@@ -156,10 +159,20 @@ inline std::string sideButtonOptionLabel(const SettingInfo& setting, const uint8
   return settingEnumOptionLabel(setting, displayIndex);
 }
 
+// Title of the side-button settings. On the Metalio E-Ink 4 Plus they act on the
+// volume keys alone, and the Select and power keys sit on the same edge.
+inline StrId sideButtonsTitleId() {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  return StrId::STR_VOLUME_BUTTONS;
+#else
+  return StrId::STR_SIDE_BUTTONS;
+#endif
+}
+
 inline std::string sideButtonGroupLabel(const bool up) {
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
   // These settings act on the volume keys alone here; the bezel's left and
-  // right keys are fixed page keys (MappedInputManager::bezelKeysActAsFrontPair).
+  // right keys have their own (MappedInputManager::bezelKeysActAsFrontPair).
   return up ? tr(STR_DIR_UP) : tr(STR_DIR_DOWN);
 #else
   return std::string(up ? tr(STR_DIR_LEFT) : tr(STR_DIR_RIGHT)) + "/" + (up ? tr(STR_DIR_UP) : tr(STR_DIR_DOWN));
@@ -653,6 +666,25 @@ inline SettingInfo buildSideButtonActionSetting(const StrId nameId, uint8_t Cros
   return setting;
 }
 
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+// Short-press action of a bezel page key or of the Select key. Quick Actions
+// and Quick Lock each belong to one shortcut that the firmware tracks by name
+// (QuickActions::Trigger, QuickLockTrigger), so they stay with the long presses.
+inline SettingInfo buildPlusShortPressSetting(uint8_t CrossPointSettings::* const valuePtr, const char* const key,
+                                              const bool withReaderMenu,
+                                              const StrId nameId = StrId::STR_SHORT_PWR_BTN) {
+  SettingInfo setting = buildSideButtonActionSetting(nameId, valuePtr, key);
+  removeEnumRawValue(setting, CrossPointSettings::QUICK_ACTIONS);
+  removeEnumRawValue(setting, CrossPointSettings::QUICK_LOCK);
+  if (withReaderMenu) {
+    // After Ignore, which stays first.
+    setting.enumValues.insert(setting.enumValues.begin() + 1, StrId::STR_READER_MENU);
+    setting.enumRawValues.insert(setting.enumRawValues.begin() + 1, CrossPointSettings::SIDE_READER_MENU);
+  }
+  return setting;
+}
+#endif
+
 // Shared settings list used by both the device settings UI and the web settings API.
 // Each entry has a key (for JSON API) and category (for grouping).
 // ACTION-type entries and entries without a key are device-only.
@@ -674,14 +706,18 @@ inline constexpr size_t SLIDE_SWITCH_SETTINGS_COUNT = 0;
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
 inline constexpr size_t PANEL_VCOM_SETTINGS_COUNT = 2;
 inline constexpr size_t PAGE_TURN_ANIMATION_SETTINGS_COUNT = 1;
+// Short presses of the two bezel keys and of the Select key, the Select key's
+// double press, and the bezel keys' Orientation Aware.
+inline constexpr size_t PLUS_BUTTON_SETTINGS_COUNT = 5;
 #else
 inline constexpr size_t PANEL_VCOM_SETTINGS_COUNT = 0;
 inline constexpr size_t PAGE_TURN_ANIMATION_SETTINGS_COUNT = 0;
+inline constexpr size_t PLUS_BUTTON_SETTINGS_COUNT = 0;
 #endif
 
 inline size_t getBaseSettingsCapacity() {
   return BASE_SETTINGS_CAPACITY + 4 + SLIDE_SWITCH_SETTINGS_COUNT + PANEL_VCOM_SETTINGS_COUNT +
-         PAGE_TURN_ANIMATION_SETTINGS_COUNT;
+         PAGE_TURN_ANIMATION_SETTINGS_COUNT + PLUS_BUTTON_SETTINGS_COUNT;
 }
 
 using SettingVisitor = void (*)(SettingInfo&&, void*);
@@ -975,6 +1011,31 @@ inline bool hasSideButtonChordSetting(const std::vector<SettingInfo>& allSetting
   return deviceSupportsSideButtonChord(gpio) && hasSettingByName(allSettings, StrId::STR_SIDE_BUTTON_CHORD);
 }
 
+// Controls submenus that only the Metalio E-Ink 4 Plus has (Select Button and
+// Front Buttons for its bezel keys), and their row counts.
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+inline constexpr size_t PLUS_CONTROLS_SUBMENU_COUNT = 2;
+inline constexpr size_t PLUS_FRONT_BUTTON_ROW_COUNT = 7;
+inline constexpr size_t PLUS_SELECT_BUTTON_ROW_COUNT = 3;
+#else
+inline constexpr size_t PLUS_CONTROLS_SUBMENU_COUNT = 0;
+#endif
+
+// Submenus whose rows are grouped under one section header per button.
+inline bool controlsSubmenuGroupsByButton(const SettingAction submenu) {
+  return submenu == SettingAction::ControlsSideButtons ||
+         (PLUS_CONTROLS_SUBMENU_COUNT != 0 && submenu == SettingAction::ControlsFrontButtons);
+}
+
+// A copy of a setting under another row label, for a submenu whose section or
+// title already says which button the row belongs to.
+inline void addSettingByKeyAs(std::vector<SettingInfo>& target, const std::vector<SettingInfo>& allSettings,
+                              const char* key, const StrId displayNameId) {
+  const size_t before = target.size();
+  addSettingByKey(target, allSettings, key);
+  if (target.size() != before) target.back().nameId = displayNameId;
+}
+
 inline std::vector<SettingInfo> buildControlsSettingsParentList(const std::vector<SettingInfo>& allSettings) {
   const bool hasTiltPageTurnSetting = hasSettingByName(allSettings, StrId::STR_TILT_PAGE_TURN);
   const bool hasTiltPageTurnDirectionSetting = hasSettingByName(allSettings, StrId::STR_TILT_PAGE_TURN_DIRECTION);
@@ -985,18 +1046,23 @@ inline std::vector<SettingInfo> buildControlsSettingsParentList(const std::vecto
   const bool hasHomeKey = gpio.hasHomeKey();
 
   std::vector<SettingInfo> settings;
-  settings.reserve(3 + SLIDE_SWITCH_SETTINGS_COUNT + (hasHomeKey ? 1u : 0u) + (hasFrontButtons ? 2u : 0u) +
-                   (hasTiltPageTurnSetting ? 1u : 0u) + (hasTiltPageTurnDirectionSetting ? 1u : 0u) +
-                   (hasTiltNextPageOnlySetting ? 1u : 0u) + (hasTiltSensitivitySetting ? 1u : 0u) +
-                   (hasTapsGestures ? 1u : 0u));
+  settings.reserve(3 + SLIDE_SWITCH_SETTINGS_COUNT + PLUS_CONTROLS_SUBMENU_COUNT + (hasHomeKey ? 1u : 0u) +
+                   (hasFrontButtons ? 2u : 0u) + (hasTiltPageTurnSetting ? 1u : 0u) +
+                   (hasTiltPageTurnDirectionSetting ? 1u : 0u) + (hasTiltNextPageOnlySetting ? 1u : 0u) +
+                   (hasTiltSensitivitySetting ? 1u : 0u) + (hasTapsGestures ? 1u : 0u));
   if (hasHomeKey) {
     settings.push_back(SettingInfo::Submenu(StrId::STR_HOME_BUTTON, SettingAction::ControlsHomeButton));
   }
   settings.push_back(SettingInfo::Submenu(StrId::STR_POWER_BUTTON, SettingAction::ControlsPowerButton));
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The Select key above the volume keys, then the bezel's two page keys.
+  settings.push_back(SettingInfo::Submenu(StrId::STR_SELECT_BUTTON, SettingAction::ControlsSelectButton));
+  settings.push_back(SettingInfo::Submenu(StrId::STR_FRONT_BUTTONS, SettingAction::ControlsFrontButtons));
+#endif
   if (hasFrontButtons) {
     settings.push_back(SettingInfo::Submenu(StrId::STR_FRONT_BUTTONS, SettingAction::ControlsFrontButtons));
   }
-  settings.push_back(SettingInfo::Submenu(StrId::STR_SIDE_BUTTONS, SettingAction::ControlsSideButtons));
+  settings.push_back(SettingInfo::Submenu(sideButtonsTitleId(), SettingAction::ControlsSideButtons));
   settings.push_back(SettingInfo::Action(StrId::STR_QUICK_ACTIONS, SettingAction::QuickActions));
   if (hasTapsGestures) {
     settings.push_back(SettingInfo::Submenu(StrId::STR_TAPS_AND_GESTURES, SettingAction::ControlsTapsGestures));
@@ -1083,8 +1149,35 @@ inline std::vector<SettingInfo> buildControlsPowerSettingsList(const std::vector
   return settings;
 }
 
+// The Select key (Metalio E-Ink 4 Plus). Empty on every other board.
+inline std::vector<SettingInfo> buildControlsSelectButtonSettingsList(const std::vector<SettingInfo>& allSettings) {
+  std::vector<SettingInfo> settings;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  settings.reserve(PLUS_SELECT_BUTTON_ROW_COUNT);
+  addSettingByKey(settings, allSettings, "selectButtonShort");
+  addSettingByKey(settings, allSettings, "selectButtonDouble");
+  // The key is read as Confirm, so its long press is the reader's long-press Confirm action.
+  addSettingByKeyAs(settings, allSettings, "longPressMenuAction", StrId::STR_LONG_PRESS_ACTION);
+#else
+  (void)allSettings;
+#endif
+  return settings;
+}
+
 inline std::vector<SettingInfo> buildControlsFrontButtonSettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> settings;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The bezel's two page keys. Nothing to remap: each has a short and a long action.
+  settings.reserve(PLUS_FRONT_BUTTON_ROW_COUNT);
+  addSettingByKey(settings, allSettings, "bezelKeysOrientationAware");
+  settings.push_back(SettingInfo::SectionHeader(StrId::STR_DIR_LEFT));
+  addSettingByKey(settings, allSettings, "frontButtonLeftShort");
+  addSettingByKeyAs(settings, allSettings, "frontButtonLeftLong", StrId::STR_LONG_PRESS_ACTION);
+  settings.push_back(SettingInfo::SectionHeader(StrId::STR_DIR_RIGHT));
+  addSettingByKey(settings, allSettings, "frontButtonRightShort");
+  addSettingByKeyAs(settings, allSettings, "frontButtonRightLong", StrId::STR_LONG_PRESS_ACTION);
+  return settings;
+#else
   settings.reserve(7);
   settings.push_back(SettingInfo::Action(StrId::STR_REMAP_FRONT_BUTTONS, SettingAction::RemapFrontButtons));
   settings.push_back(
@@ -1095,6 +1188,7 @@ inline std::vector<SettingInfo> buildControlsFrontButtonSettingsList(const std::
   addSettingByName(settings, allSettings, StrId::STR_LONG_PRESS_BACK_ACTION);
   addSettingByName(settings, allSettings, StrId::STR_LONG_PRESS_MENU_ACTION);
   return settings;
+#endif
 }
 
 inline std::vector<SettingInfo> buildControlsSideButtonSettingsList(const std::vector<SettingInfo>& allSettings) {

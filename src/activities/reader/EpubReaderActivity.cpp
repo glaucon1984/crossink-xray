@@ -3753,8 +3753,10 @@ void EpubReaderActivity::loop() {
     return;
   }
 
-  // Enter reader menu activity.
-  if (!endOfBookMenuOpen && (confirmReleased || ReaderUtils::isTouchMenuGesture(mappedInput))) {
+  // Enter reader menu activity. On the Metalio E-Ink 4 Plus the Select key can
+  // carry another short-press action; readerButtonShortcuts reports it below.
+  if (!endOfBookMenuOpen && ((confirmReleased && !readerButtonShortcuts.queueSelectShortAction()) ||
+                             ReaderUtils::isTouchMenuGesture(mappedInput))) {
     openReaderMenu();
   }
 
@@ -3840,6 +3842,10 @@ void EpubReaderActivity::loop() {
         case CrossPointSettings::SIDE_ROTATE_FLIP:
           applyOrientation(ReaderUtils::flippedOrientation(SETTINGS.orientation));
           requestUpdate();
+          break;
+        case CrossPointSettings::SIDE_READER_MENU:
+          // The Select key's short press, held back while a double press was possible.
+          openReaderMenu();
           break;
         case CrossPointSettings::IGNORE:
           break;

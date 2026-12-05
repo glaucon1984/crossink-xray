@@ -117,6 +117,46 @@ ButtonIndex mapSideButtonForReaderOrientation(const ButtonIndex button, const bo
 size_t buttonIndex(MappedInputManager::Button button) { return static_cast<size_t>(button); }
 #endif
 
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+// The role a key of the Metalio E-Ink 4 Plus plays on a book page. The bezel's
+// left and right keys (bezelKey, physical BTN_UP and BTN_DOWN) are the Left and
+// Right pair, the volume keys the Up and Down pair. A pair set to follow the
+// orientation takes the role its place gives it with the reader turned:
+//   turned clockwise          the bezel keys sit on the left edge, left key on top;
+//                             the volume keys on the bottom edge, volume up at the right
+//   turned counter-clockwise  the bezel keys sit on the right edge, right key on top;
+//                             the volume keys on the top edge, volume up at the left
+//   upside down               both pairs keep their axis with the ends exchanged
+MappedInputManager::Button plusReaderRole(const bool bezelKey, const ButtonIndex physical) {
+  using Button = MappedInputManager::Button;
+  const bool first = physical == HalGPIO::BTN_UP;  // the bezel's left key, or volume up
+  const bool follows = bezelKey ? SETTINGS.bezelKeysOrientationAware : SETTINGS.sideButtonOrientationAware;
+  const uint8_t orientation = follows ? SETTINGS.orientation : static_cast<uint8_t>(CrossPointSettings::PORTRAIT);
+  if (bezelKey) {
+    switch (orientation) {
+      case CrossPointSettings::LANDSCAPE_CW:
+        return first ? Button::Up : Button::Down;
+      case CrossPointSettings::LANDSCAPE_CCW:
+        return first ? Button::Down : Button::Up;
+      case CrossPointSettings::INVERTED:
+        return first ? Button::Right : Button::Left;
+      default:
+        return first ? Button::Left : Button::Right;
+    }
+  }
+  switch (orientation) {
+    case CrossPointSettings::LANDSCAPE_CW:
+      return first ? Button::Right : Button::Left;
+    case CrossPointSettings::LANDSCAPE_CCW:
+      return first ? Button::Left : Button::Right;
+    case CrossPointSettings::INVERTED:
+      return first ? Button::Down : Button::Up;
+    default:
+      return first ? Button::Up : Button::Down;
+  }
+}
+#endif
+
 }  // namespace
 
 void MappedInputManager::setMenuMode(const bool enabled) {
@@ -158,12 +198,29 @@ bool MappedInputManager::bezelKeysActAsFrontPair() const {
   return readerMode && !(navigationContext.load(std::memory_order_relaxed) & MENU_MODE);
 }
 
-void MappedInputManager::suppressNextFrontRelease(const Button button) {
-  // A bezel page key standing in for Left/Right is released on BTN_UP/BTN_DOWN.
-  if (bezelKeysActAsFrontPair()) {
-    if (button == Button::Left && (bezelPageKeys & (1u << HalGPIO::BTN_UP))) suppressPhysicalUpRelease = true;
-    if (button == Button::Right && (bezelPageKeys & (1u << HalGPIO::BTN_DOWN))) suppressPhysicalDownRelease = true;
+bool MappedInputManager::suppressReaderRoleRelease(const Button button) {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (!bezelKeysActAsFrontPair()) return false;
+  // Each of the two physical buttons is held by a bezel key or by a volume key;
+  // its release is hidden when that key is the one playing the role.
+  for (const ButtonIndex physical : {HalGPIO::BTN_UP, HalGPIO::BTN_DOWN}) {
+    const bool bezelKey = bezelPageKeys & (1u << physical);
+    if (plusReaderRole(bezelKey, physical) != button) continue;
+    if (physical == HalGPIO::BTN_UP)
+      suppressPhysicalUpRelease = true;
+    else
+      suppressPhysicalDownRelease = true;
   }
+  return true;
+#else
+  (void)button;
+  return false;
+#endif
+}
+
+void MappedInputManager::suppressNextFrontRelease(const Button button) {
+  // A key of the Metalio E-Ink 4 Plus in the Left/Right role is released on BTN_UP/BTN_DOWN.
+  suppressReaderRoleRelease(button);
   const auto physical = mappedFrontButtonFor(button);
   if (physical != kNoButton) suppressedFrontReleases |= 1u << physical;
 #ifdef SIMULATOR
@@ -173,6 +230,7 @@ void MappedInputManager::suppressNextFrontRelease(const Button button) {
 }
 
 void MappedInputManager::suppressNextSideRelease(const Button button) {
+  if (suppressReaderRoleRelease(button)) return;
   const ButtonIndex physical = mappedSideButtonFor(button);
   if (physical == HalGPIO::BTN_UP)
     suppressPhysicalUpRelease = true;
@@ -269,6 +327,21 @@ bool MappedInputManager::mapButton(const Button button, bool (HalGPIO::*fn)(uint
   const auto frontEvent = [&] {
     return frontButton != kNoButton && !(suppressedFrontReleases & (1u << frontButton)) && (gpio.*fn)(frontButton);
   };
+
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // On a book page each bezel key and each volume key plays one of the four
+  // roles, and a role answers for every key that plays it.
+  const bool role =
+      button == Button::Left || button == Button::Right || button == Button::Up || button == Button::Down;
+  if (bezelAsFront && role) {
+    bool event = (button == Button::Left || button == Button::Right) && frontEvent();
+    for (const ButtonIndex physical : {HalGPIO::BTN_UP, HalGPIO::BTN_DOWN}) {
+      event = event || (plusReaderRole(true, physical) == button && bezelEvent(physical)) ||
+              (plusReaderRole(false, physical) == button && sideEvent(physical));
+    }
+    return event;
+  }
+#endif
 
   switch (button) {
     case Button::Back:

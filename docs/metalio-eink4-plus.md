@@ -27,10 +27,39 @@ What the port brings over:
 - **Frontlight.** Without saved settings the warmth starts at 75, not 50; CrossPoint found 50 too cool on this board.
 - **Interface size.** Without saved settings, UI Scale starts at Large.
 - **Indexing.** Without saved settings, Indexing Method starts at Full Section, as on the smaller readers. Earlier builds of this port started at Incremental, which shows the chapter's page total as an estimate (marked `~`) until you reach the chapter's end; on one book the estimate was 44 pages and the chapter had 54.
-- **Keys.** There are no front buttons. The volume keys and the bezel's previous and next keys turn pages; the bezel's home key and the touchscreen do the rest. BOOT is Confirm.
-- **Page keys in a book.** The bezel's two keys are always previous page and next page. **Settings > Controls > Side Buttons** sets what the volume keys do, listed there as Up and Down, and no longer changes the bezel's keys with them. In menus both pairs move the selection, as before.
+- **Keys.** There is no row of four front buttons. The volume keys and the bezel's left and right keys turn pages; the bezel's home key and the touchscreen do the rest. The key above the volume keys is Select (the board calls it BOOT): it confirms in menus.
+- **Keys in a book.** Every key has its own page under **Settings > Controls**, see [Keys in a book](#keys-in-a-book) below. In menus both pairs move the selection and Select confirms; that cannot be changed.
 - **Sleep is power-off.** Sleeping cuts power, and the power key starts the reader again from cold. The first screen after a start is drawn with a full refresh.
 - **Reader menus are black and white.** The chapter list, the reader drawer, bookmarks and the other screens opened from a book are drawn without the gray edge levels the rest of the interface has.
+
+## Keys in a book
+
+On a book page each key does what its page under **Settings > Controls** says. The same pages are in the reader menu's Controls.
+
+| Page | Keys | Starts as |
+| --- | --- | --- |
+| **Front Buttons** | The bezel's left and right keys, a short press and a long press each, and Orientation Aware | Short press: previous page (left) and next page (right). Long press: nothing. Orientation Aware: off |
+| **Select Button** | The key above the volume keys: a short press, a double press and a long press | Short press: Reader Menu. Double press and long press: nothing |
+| **Volume Buttons** | The volume keys, listed as Up and Down, a short press and a long press each, and Orientation Aware | As Side Buttons on the other readers, which is what this page is called there |
+| **Home Button** | The bezel's home key | As on the X4 Pro |
+| **Power Button** | The power key | As on the other readers |
+
+- The bezel's keys and the volume keys reach the firmware as the same two buttons. The touch controller says which of them is held, and that is how each pair gets its own settings.
+- A short press or a double press can be any reader shortcut except Quick Actions and Quick Lock. Those two belong to one shortcut each, which the firmware remembers by name, so they are offered for the long presses only. **Controls > Quick Actions** lists the long presses of these three keys among its triggers.
+- With another short press on Select, the reader menu still opens from the touchscreen and from the Home key's long press.
+- A key that turns pages does so when it goes down if its long press is Ignore, and when it comes up otherwise. Select always acts when it comes up.
+- **Select's double press.** Two presses with at most 0.3 seconds between them, the pause the Home key's double tap allows. While a double press is set, a single press waits those 0.3 seconds before it acts, the reader menu included. With the double press on Ignore there is no wait. If the second press is held long enough for the long press, the long press runs and the first press is dropped.
+- **Orientation Aware.** The actions belong to four places, Left and Right (the Front Buttons page) and Up and Down (the Volume Buttons page). With the page upright, the bezel's keys are Left and Right and the volume keys Up and Down. A pair with Orientation Aware on takes the place it has once the reader is turned to the reading orientation:
+
+  | Reading orientation | Bezel's keys (Orientation Aware on) | Volume keys (Orientation Aware on) |
+  | --- | --- | --- |
+  | Portrait | left key Left, right key Right | volume up Up, volume down Down |
+  | Landscape, reader turned clockwise | left key Up, right key Down | volume down Left, volume up Right |
+  | Landscape, reader turned counter-clockwise | right key Up, left key Down | volume up Left, volume down Right |
+  | Inverted | right key Left, left key Right | volume down Up, volume up Down |
+
+  With both on, the keys along the side of the turned reader do what the Volume Buttons page says and the keys along its top or bottom do what the Front Buttons page says. With one on, two pairs can share a place in landscape and then do the same thing. Before this the volume keys' Orientation Aware exchanged Up and Down in every orientation but portrait; in landscape it now gives them Left and Right.
+- In plain text and XTC books Select's long press knows fewer actions than in an EPUB, as the Confirm long press does on the other readers.
 
 ## Following CrossPoint's branch
 
@@ -48,7 +77,7 @@ On 2026-12-05 the branch had not moved. Two things were taken from elsewhere:
 
 Not brought over, because CrossInk does these things differently and each needs its own design here:
 
-- **Actions for the side shortcut key.** CrossPoint lets you choose what a tap, a double tap and a long press of BOOT do. Here BOOT is still Confirm and nothing else.
+- **Actions for the side shortcut key.** CrossPoint lets you choose what a tap, a double tap and a long press of BOOT do, anywhere in the interface. That code was not ported. Since 2026-12-05 this build has its own version, made from CrossInk's reader shortcuts: a short, a double and a long press on a book page (see [Keys in a book](#keys-in-a-book)). In menus the key is always Confirm.
 - **The delayed touch highlight.** CrossPoint does not highlight a row or key on a quick tap, because drawing the highlight delays what the tap opens. CrossInk highlights on touch-down, so on this board a tap may draw twice.
 - **The serial test commands** (`CMD:TAP`, `CMD:KEY`, `CMD:LIGHT`) and the build flag that turns auto-sleep off.
 
