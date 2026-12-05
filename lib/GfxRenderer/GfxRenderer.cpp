@@ -1149,8 +1149,9 @@ void GfxRenderer::grayArcEdge(const int radius, const int innerRadius, const int
 // white, which is smooth; the recipes were picked for an even ramp (measured
 // lightness 98, 87, 85, 78, 66, 65, 51, 49, 41, 41, 28, 18, 13, 8 of 100 for
 // levels 1..14). Neighbours that share a recipe are the same gray. The ramp
-// was measured; the screen changes with it were judged bad on the device,
-// since every gray area passes through black on its way in.
+// was measured; CrossPoint judged the screen changes with it bad on the
+// device, since every gray area passes through black on its way in. This is
+// the table CrossInk's build of the board uses (see HalDisplay.h).
 static constexpr uint8_t kGrayUiLevels[16][3] = {
     {1, 2, 1},                                          // 0
     {10, 4, 8},  {8, 3, 8},   {4, 2, 8},   {10, 3, 8},  // 1..4

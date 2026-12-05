@@ -12,10 +12,13 @@ own driver support in the SDK and its own session.
 
 ## Where 16 levels are used
 
-- **UI screens** use two edge grays by default (text, icon and corner edges),
-  drawn with `kGrayUiLevels`. Flat gray fills and gray covers in the UI are
-  behind `CROSSPOINT_GRAY_UI_FULL_TONE`; their screen changes looked bad on the
-  Plus, because every gray area passes through black on its way in.
+- **UI screens** use two edge grays (text, icon and corner edges) unless the
+  build sets `CROSSPOINT_GRAY_UI_FULL_TONE`, which adds flat gray fills and
+  gray covers. Both are drawn with `kGrayUiLevels`, which has a table for each
+  mode. CrossPoint left the full mode off because its screen changes looked bad
+  on the Plus: every gray area passes through black on its way in. CrossInk's
+  `metalio_eink4_plus` environment turns it on (see
+  [Metalio E-Ink 4 Plus](metalio-eink4-plus.md#gray-covers-and-fills)).
 - **The sleep cover** is shown in all 16 levels
   (`GfxRenderer::displayGray16Bitmap`). It is a still, so it is drawn in one
   clean frame of the panel's own table, which has the smoothest levels. It needs

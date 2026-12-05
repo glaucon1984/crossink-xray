@@ -17,7 +17,7 @@ What the port brings over:
 
 - the board itself: panel, touch, keys, frontlight, battery gauge, clock, SD card, USB drive, power-off;
 - UI scaling: the interface is laid out in the same units as on the other readers and drawn 1.5 times larger, with text and many icons drawn at the panel's own resolution;
-- the gray UI: outside books, text, icons and rounded corners are drawn with two extra gray levels on their edges;
+- the gray UI: outside books, text, icons and rounded corners are drawn with gray levels on their edges. This build also turns on the branch's full mode, with gray cover thumbnails and flat gray fills (see [Gray covers and fills](#gray-covers-and-fills));
 - 16-level images on the sleep screen.
 
 ## What is different from the other CrossInk readers
@@ -106,6 +106,20 @@ The build option, the shorter wait and the panel voltage code below are commits 
 What was seen on the test reader, whose chip (firmware V1.00) holds no value: no visible difference in the blacks of a picture between 1200, 1400 and 1600 mV, slightly less ghosting between pages at 1000 mV, and more at 2000 mV. The path with a stored value has not run on any reader.
 
 The supply chip can measure the voltage a panel wants (its kick-back measurement). It was tried here and left out. Read after one second it returns the configured value; left to settle for 40 seconds it reads about 2000 mV from either side, which nothing else on this reader supports.
+
+## Gray covers and fills
+
+Outside books the interface is drawn as a 16-level image. CrossPoint's branch uses two of those levels by default, on the edges of text, icons and corners, and leaves fills and cover thumbnails as black and white dot patterns. Its full mode is a build option, `CROSSPOINT_GRAY_UI_FULL_TONE`, which the branch leaves off because the screen changes looked bad to its authors: on this panel a smooth gray is a push to black and a pull back, so a gray area passes through black as it appears.
+
+Since 2026-12-05 this build sets `CROSSPOINT_GRAY_UI_FULL_TONE=1` in `platformio.ini`. On the one reader it runs on, the gray covers were preferred to the dotted ones.
+
+- Cover thumbnails on Home and in the Library are drawn in grays, from an 8-bit copy stored in the thumbnail file after its 1-bit pixels.
+- The two dither colors, used for selection highlights and progress bars, are flat grays.
+- A thumbnail made by an earlier build has no gray copy and is made again the first time it is shown, so the first visit to Home and to each Library page is slower. A cover that cannot give a gray copy, such as a GIF, gets a `.nogray` file beside its thumbnail and keeps its dots.
+- The cost is the one the branch names: gray areas pass through black when a screen is entered or a grid is paged.
+- Without the flag the build is as before. Thumbnails that carry a gray copy still work there.
+
+The Library's own check of a grid thumbnail did not ask for the gray copy, so its covers stayed dotted with the full mode on; it does now.
 
 ## Page turn animation
 

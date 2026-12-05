@@ -80,6 +80,14 @@ bool hasValidGridThumb(const std::string& path, const int width, const int heigh
   return valid;
 }
 
+#if CROSSPOINT_GRAY_UI_FULL_TONE
+// A grid thumbnail from before it carried a gray copy is made again once, as
+// Home does for its own sizes.
+bool gridThumbWantsGrayCopy(const std::string& path) { return Bitmap::lacksGrayCopy(path); }
+#else
+bool gridThumbWantsGrayCopy(const std::string&) { return false; }
+#endif
+
 int headerControlRightInset() {
   const auto& metrics = UITheme::getInstance().getMetrics();
   // Inline battery themes need a separate lane for the options button.
@@ -1551,7 +1559,8 @@ bool LibraryActivity::loadGridCover(const int row) {
   if (!FsHelpers::hasEpubExtension(book.path) && !FsHelpers::hasXtcExtension(book.path)) return false;
   const std::string thumbPath = UITheme::getCoverThumbPath(recent->coverBmpPath, gridCoverWidth, gridCoverHeight);
   if (hasValidGridThumb(thumbPath, UITheme::coverThumbPixels(gridCoverWidth),
-                        UITheme::coverThumbPixels(gridCoverHeight)))
+                        UITheme::coverThumbPixels(gridCoverHeight)) &&
+      !gridThumbWantsGrayCopy(thumbPath))
     return false;
   if (FsHelpers::hasEpubExtension(book.path)) {
     Epub epub(book.path, "/.crosspoint");

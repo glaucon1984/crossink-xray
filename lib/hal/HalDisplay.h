@@ -17,12 +17,14 @@
 #endif
 #endif
 
-// What a gray UI frame carries. 0 (the default): only two edge levels, on
+// What a gray UI frame carries. 0 (the default here): only two edge levels, on
 // glyph, icon and corner edges, with dithered fills and 1-bit covers. This is
-// the mode that has been judged on the Metalio E-Ink4-Plus. 1: all 16 levels,
-// with flat gray fills and gray cover thumbnails. Its table gives an even,
-// smooth ramp, but a smooth gray is reached by way of black, and with whole
-// areas doing that the screen changes looked bad on the device.
+// the mode CrossPoint's branch judged on the Metalio E-Ink4-Plus. 1: all 16
+// levels, with flat gray fills and gray cover thumbnails. Its table gives an
+// even, smooth ramp, but a smooth gray is reached by way of black, and with
+// whole areas doing that CrossPoint found the screen changes bad on the
+// device. CrossInk's metalio_eink4_plus environment sets 1 in platformio.ini:
+// the gray covers were preferred on the reader it runs on.
 #ifndef CROSSPOINT_GRAY_UI_FULL_TONE
 #define CROSSPOINT_GRAY_UI_FULL_TONE 0
 #endif
