@@ -5,13 +5,17 @@ nav_order: 15.5
 
 # Metalio E-Ink 4 Plus
 
-Experimental support for the Metalio E-Ink 4 Plus: ESP32-S31, 16 MB flash, 16 MB PSRAM, a 4.7" 1216×684 panel driven without a controller, FT6336U touch, warm and cool frontlight and a 4-bit microSD slot.
+Support for the Metalio E-Ink 4 Plus: ESP32-S31, 16 MB flash, 16 MB PSRAM, a 4.7" 1216×684 panel driven without a controller, FT6336U touch, warm and cool frontlight and a 4-bit microSD slot.
 
 This is **not** the Metalio E-Ink 4 (ESP32-S3, 800×480). The two share a name and nothing else, and a build for one does not run on the other.
 
 ## Where it comes from
 
-The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branch (its pull request 4277) and the FreeInk SDK revision that branch pins (the SDK's pull request 166), re-applied by hand to CrossInk. CrossPoint's authors tried their branch on a physical unit. **This port has run on one reader, and only in part.** On 2026-12-03 it was written to that reader for the first time and used there for an afternoon: menus and settings, touch, the page keys, reading a book, the frontlight with its swipe gestures, and KOReader progress sync over Wi-Fi. Sleep images, the USB drive, firmware update from the SD card and X-Ray have not been checked on it.
+The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branch (its pull request 4277) and the FreeInk SDK revision that branch pins (the SDK's pull request 166), re-applied by hand to CrossInk. CrossPoint's authors tried their branch on a physical unit.
+
+The SDK's display driver for this panel, with its waveform tables, comes from the vendor's own firmware, [CloudZao/Metalio-E-INK4-Plus](https://github.com/CloudZao/Metalio-E-INK4-Plus). This build takes three more things from that firmware's later versions: the short wake-up of the panel's supply, the panel voltage the factory stores for each reader, and the page wipe the page turn animation is built on. The sections below say which is which.
+
+**This port runs on one reader.** It was written to that reader for the first time on 2026-12-03 and has been in regular use there since: menus and settings, touch, every key, reading books, the frontlight with its swipe gestures, and KOReader progress sync over Wi-Fi. Sleep images, the USB drive, firmware update from the SD card and X-Ray have not been checked on it.
 
 What the port brings over:
 
@@ -169,7 +173,7 @@ The waveform table and the driver's timing calls are one more commit in the disp
 
 ## Known gaps
 
-- Used on one reader only, and only in part (see above).
+- Used on one reader only, and not all of it (see "Where it comes from").
 - No BLE page turner and no haptics: CrossInk has neither.
 - Two-finger gestures need one finger above the other. On the reader this was tried on, the touch controller reported two fingers held side by side, at the same height, as a single touch midway between them, even 3 cm apart. A two-finger swipe up or down with the fingers side by side is therefore taken for a one-finger swipe. The one-finger slides under **Settings > Controls > Taps & Gestures > Edge Gestures** can carry the same actions. The **Two-finger Swipe** page says so under its title on this board.
 - Light sleep is not used; the SDK notes say it corrupts the frame buffers on this chip for now.
