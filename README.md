@@ -19,7 +19,7 @@ What this build adds for the reader:
 
 It runs on one reader. Menus and settings, touch, every key, reading EPUBs, the frontlight and KOReader progress sync over Wi-Fi are in regular use there, and X-Ray, the USB drive, the book cover on the sleep screen and firmware update from the SD card have been checked on it and work. Each release says what was checked for it and what was not. [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md) has the details, the known gaps, and how to build and flash.
 
-**The first flash replaces the factory bootloader, and no factory image is published for this reader.** Back up the whole flash before writing anything; the release notes say how.
+**The first flash replaces the factory bootloader, and no factory image is published for this reader.** Back up the whole flash before writing anything. Both the backup and the first install can be done from a browser, without esptool; the release notes have the steps.
 
 ## X-Ray in this fork
 
