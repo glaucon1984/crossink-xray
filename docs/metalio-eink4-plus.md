@@ -211,7 +211,9 @@ The build writes `firmware.factory.bin` (bootloader, partition table and firmwar
 ## Flashing
 
 - **The first flash must include the bootloader.** The bootloader has to be built by the same ESP-IDF as the firmware; with another one the panel does not come up. `pio run -e metalio_eink4_plus -t upload` writes everything, and so does writing `firmware.factory.bin` at offset 0x0.
-- Later updates can use the firmware alone, including the SD card firmware update.
+- Later updates use the firmware alone, through the SD card firmware update: copy the file to the card and choose it under `Settings > System > SD Card Firmware Update`.
+- **The full image is for the first install, not for every update.** It is one block from offset 0, and the part of it between the partition table and the boot selector (0x9000 to 0xe000) is blank. Writing it therefore erases what the firmware keeps in the reader itself and not on the SD card: the screen calibration, and the secret that the stored keys of protected books are wrapped with, so those books have to be unlocked again. This follows from the image's contents; it was not tried on a reader that held such data.
+- **The release files are named by use** from eink4plus.14 on: `…-install-usb.bin` is `firmware.factory.bin`, the full image for the first install over USB, and `…-update-sd.bin` is `firmware.bin`, the firmware alone for the SD card update. Earlier releases call them `…-full.bin` and `…-app.bin`.
 - **The SD card firmware update writes the other firmware slot.** The flash holds two (`app0` at 0x10000 and `app1` at 0x650000) and a small boot selector at 0xe000 that says which one starts. An update from the SD card goes into the slot that is not running and switches the selector. After one, the reader may run from `app1`, and firmware written over USB to 0x10000 alone would be there but not started. Write the full image, or the firmware together with the framework's `boot_app0.bin` at 0xe000, which selects `app0` again.
 - **Read the whole flash out first and keep it.** This replaces the factory bootloader, and no factory image is published for this reader:
 
