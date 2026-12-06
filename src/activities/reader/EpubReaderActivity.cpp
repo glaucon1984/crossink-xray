@@ -110,7 +110,6 @@ void idleReaderDisplayDuringBuild() {
 #endif
 }
 
-constexpr unsigned long TOUCH_DICTIONARY_LOOKUP_HOLD_MS = 1000;
 // pagesPerRefresh now comes from SETTINGS.getRefreshFrequency()
 constexpr unsigned long longPressMenuMs = 600;
 constexpr uint16_t DEFAULT_AUTO_PAGE_TURN_INTERVAL_S = 30;
@@ -4325,11 +4324,20 @@ bool EpubReaderActivity::handleTouchDictionaryLookup() {
     touchDictionaryLookupHandled = false;
     return false;
   }
-  if (touchDictionaryLookupHandled || heldMs < TOUCH_DICTIONARY_LOOKUP_HOLD_MS) {
+  // Controls > Taps & Gestures > Long-press Time.
+  if (touchDictionaryLookupHandled || heldMs < SETTINGS.getWordHoldMs()) {
     return false;
   }
 
   touchDictionaryLookupHandled = true;
+  // The word's highlight is drawn after the page is read back from the card
+  // and its words are measured. The panel's supply needs about 40 ms, so it
+  // starts to come up now and is ready when that frame reaches the driver. A
+  // no-op off the Metalio E-Ink 4 Plus.
+  renderer.expectFrame();
+#if CROSSINK_PAGE_TURN_TIMING
+  LOG_INF("ERS", "Word hold: held=%lu ms of %lu", heldMs, SETTINGS.getWordHoldMs());
+#endif
   openWordSelect(/*framebufferContainsPage=*/true, touchX, touchY, /*autoLookupInitialWord=*/true);
   return true;
 }
@@ -4378,6 +4386,9 @@ void EpubReaderActivity::openWordSelect(bool framebufferContainsPage, int initia
   std::string bookCachePath;
   std::string nextPageFirstWord;
   bool hasNextPageForLookup = false;
+#if CROSSINK_PAGE_TURN_TIMING
+  const unsigned long openStartedAtMs = millis();
+#endif
 
   {
     RenderLock lock(*this);
@@ -4416,7 +4427,15 @@ void EpubReaderActivity::openWordSelect(bool framebufferContainsPage, int initia
   }
 
   pauseReadingPaceTimer("dictionary_lookup");
+#if CROSSINK_PAGE_TURN_TIMING
+  const unsigned long pagesLoadedAtMs = millis();
+#endif
   const BookReaderSettingsData bookSettings = loadBookReaderSettingsFile(bookCachePath);
+#if CROSSINK_PAGE_TURN_TIMING
+  // The word-select screen logs its own part ("Word select ms") when it has drawn.
+  LOG_INF("ERS", "Word select open ms: pages=%lu settings=%lu page kept=%d", pagesLoadedAtMs - openStartedAtMs,
+          millis() - pagesLoadedAtMs, framebufferContainsPage ? 1 : 0);
+#endif
   // The activity outlives this call, so it must be heap-owned; make the fixed-size
   // object allocation fallible instead of aborting the firmware when memory is tight.
   auto wordSelect = makeUniqueNoThrow<DictionaryWordSelectActivity>(

@@ -535,6 +535,18 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Only used by the per-book setting.
   static constexpr uint8_t WORD_HOLD_USE_GLOBAL = 3;
   uint8_t wordHoldAction = WORD_HOLD_LOOKUP;
+  // How long a finger rests on a word before the reader selects it, in tenths
+  // of a second (Controls > Taps & Gestures > Long-press Time). CrossInk's
+  // fixed second stays the default; the Metalio E-Ink 4 Plus starts at 0.3 s,
+  // where on the one reader this was tried on even slow page-turn taps did not
+  // select a word. A tap resting longer than this selects a word and turns no
+  // page.
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  uint8_t wordHoldTenths = 3;
+#else
+  uint8_t wordHoldTenths = 10;
+#endif
+  unsigned long getWordHoldMs() const { return static_cast<unsigned long>(wordHoldTenths) * 100UL; }
   // Available only on multi-touch hardware; defaults on for pinch font resizing.
   uint8_t pinchFontResizeEnabled = 1;
   // Two-finger twist rotates the reader screen. Multi-touch hardware only.

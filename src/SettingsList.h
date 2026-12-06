@@ -9,6 +9,7 @@
 #include <WifiTransmitPower.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <iterator>
 #include <string>
@@ -65,6 +66,28 @@ inline SettingInfo buildSdFontSizeSetting(const SdCardFontFamilyInfo& family) {
   for (size_t i = 0; i < sizes.size(); i++) {
     s.enumStringValues.push_back(fontSizePointLabel(sizes[i]));
     s.enumRawValues.push_back(sizes[i]);
+  }
+  return s;
+}
+
+// Long-press Time: how long a finger rests on a word before the reader selects
+// it. Stored in tenths of a second; the labels are numbers with the unit's
+// symbol, so they need no translation.
+inline SettingInfo buildWordHoldTimeSetting() {
+  static constexpr uint8_t TENTHS[] = {3, 5, 7, 10};
+  SettingInfo s;
+  s.nameId = StrId::STR_WORD_HOLD_TIME;
+  s.type = SettingType::ENUM;
+  s.valuePtr = &CrossPointSettings::wordHoldTenths;
+  s.key = "wordHoldTenths";
+  s.category = StrId::STR_CAT_CONTROLS;
+  s.enumStringValues.reserve(std::size(TENTHS));
+  s.enumRawValues.reserve(std::size(TENTHS));
+  for (const uint8_t tenths : TENTHS) {
+    char label[8];
+    snprintf(label, sizeof(label), "%u.%u s", static_cast<unsigned>(tenths / 10), static_cast<unsigned>(tenths % 10));
+    s.enumStringValues.emplace_back(label);
+    s.enumRawValues.push_back(tenths);
   }
   return s;
 }
@@ -781,7 +804,7 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
   if (!hasTouch) {
     v.erase(std::remove_if(v.begin(), v.end(),
                            [](const SettingInfo& s) {
-                             return s.nameId == StrId::STR_WORD_HOLD_ACTION ||
+                             return s.nameId == StrId::STR_WORD_HOLD_ACTION || s.nameId == StrId::STR_WORD_HOLD_TIME ||
                                     s.nameId == StrId::STR_DISABLE_TOUCHSCREEN || s.nameId == StrId::STR_NEXT_PAGE ||
                                     s.nameId == StrId::STR_PREV_PAGE || s.nameId == StrId::STR_TAP_HIDE_STATUS_BAR ||
                                     s.nameId == StrId::STR_PINCH_FONT_RESIZE ||
@@ -1112,11 +1135,12 @@ inline std::vector<SettingInfo> buildControlsTapsGesturesSettingsList(const std:
   const bool hasRotation = hasSettingByName(allSettings, StrId::STR_TWO_FINGER_ROTATION);
   const bool hasTwoFingerSwipe = hasSettingByName(allSettings, StrId::STR_TWO_FINGER_SWIPE_UP);
   const bool hasEdgeGestures = hasSettingByName(allSettings, StrId::STR_LEFT_EDGE_UP);
-  settings.reserve(5 + (hasPinch ? 1u : 0u) + (hasRotation ? 1u : 0u) + (hasTwoFingerSwipe ? 1u : 0u) +
+  settings.reserve(6 + (hasPinch ? 1u : 0u) + (hasRotation ? 1u : 0u) + (hasTwoFingerSwipe ? 1u : 0u) +
                    (hasEdgeGestures ? 1u : 0u));
   addSettingByName(settings, allSettings, StrId::STR_NEXT_PAGE);
   addSettingByName(settings, allSettings, StrId::STR_PREV_PAGE);
   addSettingByName(settings, allSettings, StrId::STR_WORD_HOLD_ACTION);
+  addSettingByName(settings, allSettings, StrId::STR_WORD_HOLD_TIME);
   if (hasPinch) addSettingByName(settings, allSettings, StrId::STR_PINCH_FONT_RESIZE);
   if (hasRotation) addSettingByName(settings, allSettings, StrId::STR_TWO_FINGER_ROTATION);
   addSettingByName(settings, allSettings, StrId::STR_TAP_HIDE_STATUS_BAR);

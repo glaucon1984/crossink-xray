@@ -24,6 +24,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback, void*, s
 
 #include "AppVersion.h"
 #include "FirmwareFlasher.h"
+#include "OtaForkRelease.h"
 #include "OtaUpdater.h"
 #include "esp_http_client.h"
 #include "esp_ota_ops.h"
@@ -120,6 +121,11 @@ int compareVersions(const char* latestVersion, const char* currentVersion) {
     }
   }
 
+  // Same base version: this fork's builds differ only in the counters after it
+  // ("-xray.1-eink4plus.14"), which the four segments above do not reach.
+  const int build = ota_fork::compareBuildCounters(latestVersion, currentVersion);
+  if (build != 0) return build;
+
   if (current.releaseCandidate && !latest.releaseCandidate) return 1;
   return 0;
 }
@@ -170,6 +176,8 @@ bool endsWith(const char* value, const char* suffix) {
 bool isMatchingFirmwareAssetName(const char* assetName) {
   if (assetName == nullptr) return false;
   if (strcmp(assetName, firmwareAssetName) == 0) return true;
+  // This fork's releases: "crossink-<tag>-<device>-firmware.bin".
+  if (ota_fork::isFirmwareAssetName(assetName, CROSSINK_FIRMWARE_DEVICE_TYPE)) return true;
   if (!startsWith(assetName, firmwareAssetStem)) return false;
   if (assetName[strlen(firmwareAssetStem)] != '-') return false;
   return endsWith(assetName, binSuffix);

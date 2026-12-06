@@ -181,6 +181,7 @@ add_subdirectory(asset_download)
 add_subdirectory(asset_companion_index)
 add_subdirectory(asset_companion_store)
 add_subdirectory(http_header)
+add_subdirectory(ota_fork_release)
 add_subdirectory(swipe_delete)
 add_subdirectory(touch_action_buttons)
 add_test(NAME LanguageAssetPublicationRegression
