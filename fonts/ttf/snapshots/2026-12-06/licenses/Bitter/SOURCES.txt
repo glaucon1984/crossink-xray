@@ -1,0 +1,5 @@
+Bitter-Regular.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/bitter/Bitter%5Bwght%5D.ttf at {'wght': 500} (fontTools instancer)
+Bitter-Bold.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/bitter/Bitter%5Bwght%5D.ttf at {'wght': 700} (fontTools instancer)
+Bitter-Italic.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/bitter/Bitter-Italic%5Bwght%5D.ttf at {'wght': 500} (fontTools instancer)
+Bitter-BoldItalic.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/bitter/Bitter-Italic%5Bwght%5D.ttf at {'wght': 700} (fontTools instancer)
+OFL.txt: https://raw.githubusercontent.com/google/fonts/main/ofl/bitter/OFL.txt

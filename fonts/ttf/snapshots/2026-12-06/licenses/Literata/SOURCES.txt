@@ -1,0 +1,5 @@
+Literata-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/googlefonts/literata/main/fonts/ttf/Literata-Regular.ttf
+Literata-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/googlefonts/literata/main/fonts/ttf/Literata-Bold.ttf
+Literata-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/googlefonts/literata/main/fonts/ttf/Literata-Italic.ttf
+Literata-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/googlefonts/literata/main/fonts/ttf/Literata-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/googlefonts/literata/main/OFL.txt

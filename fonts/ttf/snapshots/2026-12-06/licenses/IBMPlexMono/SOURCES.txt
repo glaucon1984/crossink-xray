@@ -1,0 +1,5 @@
+IBMPlexMono-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf
+IBMPlexMono-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Bold.ttf
+IBMPlexMono-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Italic.ttf
+IBMPlexMono-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/OFL.txt

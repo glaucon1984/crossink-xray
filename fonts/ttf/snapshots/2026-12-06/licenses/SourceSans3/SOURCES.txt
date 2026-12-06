@@ -1,0 +1,5 @@
+SourceSans3-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-sans/release/TTF/SourceSans3-Regular.ttf
+SourceSans3-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-sans/release/TTF/SourceSans3-Bold.ttf
+SourceSans3-It.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-sans/release/TTF/SourceSans3-It.ttf
+SourceSans3-BoldIt.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-sans/release/TTF/SourceSans3-BoldIt.ttf
+LICENSE.md: https://raw.githubusercontent.com/adobe-fonts/source-sans/release/LICENSE.md

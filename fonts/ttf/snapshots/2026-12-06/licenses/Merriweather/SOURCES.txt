@@ -1,0 +1,5 @@
+Merriweather-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/SorkinType/Merriweather/master/fonts/ttf/Merriweather-Regular.ttf
+Merriweather-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/SorkinType/Merriweather/master/fonts/ttf/Merriweather-Bold.ttf
+Merriweather-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/SorkinType/Merriweather/master/fonts/ttf/Merriweather-Italic.ttf
+Merriweather-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/SorkinType/Merriweather/master/fonts/ttf/Merriweather-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/SorkinType/Merriweather/master/OFL.txt

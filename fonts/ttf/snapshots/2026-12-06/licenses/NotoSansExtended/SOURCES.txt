@@ -1,0 +1,5 @@
+NotoSans-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/NotoSans/NotoSans-Regular.ttf
+NotoSans-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/NotoSans/NotoSans-Bold.ttf
+NotoSans-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/NotoSans/NotoSans-Italic.ttf
+NotoSans-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/NotoSans/NotoSans-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/NotoSans/OFL.txt

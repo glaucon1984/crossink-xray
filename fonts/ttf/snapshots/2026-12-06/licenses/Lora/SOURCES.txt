@@ -1,0 +1,5 @@
+Lora-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/cyrealtype/Lora-Cyrillic/main/fonts/ttf/Lora-Regular.ttf
+Lora-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/cyrealtype/Lora-Cyrillic/main/fonts/ttf/Lora-Bold.ttf
+Lora-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/cyrealtype/Lora-Cyrillic/main/fonts/ttf/Lora-Italic.ttf
+Lora-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/cyrealtype/Lora-Cyrillic/main/fonts/ttf/Lora-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/cyrealtype/Lora-Cyrillic/main/OFL.txt

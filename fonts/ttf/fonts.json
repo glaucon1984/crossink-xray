@@ -1,0 +1,887 @@
+{
+ "version": 1,
+ "baseUrl": "https://raw.githubusercontent.com/glaucon1984/crossink-xray/assets/fonts/ttf/snapshots/2026-12-06/",
+ "families": [
+  {
+   "name": "Bitter",
+   "description": "Slab serif designed for e-ink",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Bitter-Regular.ttf",
+     "size": 202196,
+     "crc32": 2298629145,
+     "sha256": "2ed936ca308bb257a53564d8b6821fa25b5f1a076fb0504fff245791941bb336"
+    },
+    {
+     "name": "Bitter-Bold.ttf",
+     "size": 202184,
+     "crc32": 2011113893,
+     "sha256": "9f69875e3bfba70d90f0839486ffc6572ca398f473d3cb59b0e0bccc424ba117"
+    },
+    {
+     "name": "Bitter-Italic.ttf",
+     "size": 194316,
+     "crc32": 3124905507,
+     "sha256": "083ce4ace743216007a155395feadcc4ce4f5bc71e1512560d4f63d72ac6b372"
+    },
+    {
+     "name": "Bitter-BoldItalic.ttf",
+     "size": 194280,
+     "crc32": 2573011743,
+     "sha256": "bb632077fcb848490559a261df741a90b9ca94e7bf88a813d9007fdec2ea7f75"
+    }
+   ]
+  },
+  {
+   "name": "ChareInk",
+   "description": "E-ink optimized serif for comfortable reading",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "ChareInk7-Regular.ttf",
+     "size": 1322216,
+     "crc32": 3071273770,
+     "sha256": "1033d3f4a263530e844e8828ba1cd1b367d470dc5074b2ca60cb91cf92b2c850"
+    },
+    {
+     "name": "ChareInk7-Bold.ttf",
+     "size": 1317096,
+     "crc32": 2745011990,
+     "sha256": "eb15d161bc3a502d38b36f9d21213b70de2829c0b0deaee6d8b11f5ed5da0968"
+    },
+    {
+     "name": "ChareInk7-Italic.ttf",
+     "size": 1334612,
+     "crc32": 1270582749,
+     "sha256": "423907cf74085ba52d7f47af04492ab4631fcfa8376d546b23b2ce901c467d06"
+    },
+    {
+     "name": "ChareInk7-BoldItalic.ttf",
+     "size": 1335580,
+     "crc32": 1338281828,
+     "sha256": "46cbd0c18db49cea92daa8ade2005a718e3c4291f8b946c43fd5d60f5ffa690c"
+    }
+   ]
+  },
+  {
+   "name": "GentiumBookPlus",
+   "description": "Scholarly serif with wide Unicode coverage",
+   "languages": "Latin, Greek, Cyrillic, IPA",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "GentiumBookPlus-Regular.ttf",
+     "size": 818952,
+     "crc32": 3923420276,
+     "sha256": "fe7b64eeacc430fcf46836a6f0dfe00d2c5a15483ed36692a2a185cb23ec2a5c"
+    },
+    {
+     "name": "GentiumBookPlus-Bold.ttf",
+     "size": 834852,
+     "crc32": 3286977953,
+     "sha256": "b39c3fb12e2e15e2336f2ec6d051c778618ec25f7360bc4765bfe755b408c011"
+    },
+    {
+     "name": "GentiumBookPlus-Italic.ttf",
+     "size": 882904,
+     "crc32": 3028679181,
+     "sha256": "7a0ab4bd78701fa46d325e362654c41a47e2a0a5cb4a3eebc94dce89c2ee7df1"
+    },
+    {
+     "name": "GentiumBookPlus-BoldItalic.ttf",
+     "size": 891412,
+     "crc32": 2481830883,
+     "sha256": "e557dd7a7f818fa482c3e63c7576c6d455f6f2e3bf9d84e0a11d1617e2bc1383"
+    }
+   ]
+  },
+  {
+   "name": "IBMPlexSerif",
+   "description": "Professional serif",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "IBMPlexSerif-Regular.ttf",
+     "size": 163068,
+     "crc32": 3309864318,
+     "sha256": "e882efa9c41949a528ac2369079ec5ef050c1c996bbd0bacce3c3326d44cf80d"
+    },
+    {
+     "name": "IBMPlexSerif-Bold.ttf",
+     "size": 163800,
+     "crc32": 2020398207,
+     "sha256": "534c02c295999dd86e770457ece1d43db0de9256dd98bf741426f63ae904209e"
+    },
+    {
+     "name": "IBMPlexSerif-Italic.ttf",
+     "size": 173004,
+     "crc32": 2789790603,
+     "sha256": "4b75b38be4673527231f49c48818d090c913d5042dd5c747b525bf6185d29ecb"
+    },
+    {
+     "name": "IBMPlexSerif-BoldItalic.ttf",
+     "size": 173032,
+     "crc32": 3330427808,
+     "sha256": "2a32b76ac19c1942bf5942dbbd2a1566e5f1ae9833e421ebcf36d3522715e153"
+    }
+   ]
+  },
+  {
+   "name": "Literata",
+   "description": "Screen-optimized serif",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Literata-Regular.ttf",
+     "size": 319964,
+     "crc32": 3444607403,
+     "sha256": "0390890de9bb9d5862a6ba4125b82c61792ccc3d66b63e73eee75c1a16fcd208"
+    },
+    {
+     "name": "Literata-Bold.ttf",
+     "size": 331304,
+     "crc32": 4025781391,
+     "sha256": "b6af95b3b443cdbce964aa06741596987f2f5c3ede46a2bc846e5addd99d061f"
+    },
+    {
+     "name": "Literata-Italic.ttf",
+     "size": 304104,
+     "crc32": 3743048182,
+     "sha256": "198f70cc9a17bab578553fa274b81984d58c440efe26bc06f1d841c194b6691a"
+    },
+    {
+     "name": "Literata-BoldItalic.ttf",
+     "size": 318888,
+     "crc32": 4031374081,
+     "sha256": "1dade59381ad02f4679d7e993a7a406472e587ac332af7a6168d3ad9214a99dc"
+    }
+   ]
+  },
+  {
+   "name": "Lora",
+   "description": "Calligraphic serif for literary reading",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Lora-Regular.ttf",
+     "size": 198380,
+     "crc32": 1994259967,
+     "sha256": "c72a925082ba55885e7b4ead25d34a3c91fa44edda72a16a3a2983fc7fa7cef3"
+    },
+    {
+     "name": "Lora-Bold.ttf",
+     "size": 218640,
+     "crc32": 524342852,
+     "sha256": "32baf740eac1bf3f257904a6cf89e4e067ca1566b375bf22f743a26fc88b3791"
+    },
+    {
+     "name": "Lora-Italic.ttf",
+     "size": 206912,
+     "crc32": 1900356837,
+     "sha256": "1985f2fa49d675c3d88ca6a0b9161be38f955bec7efb025d2a5b68bc03e471fe"
+    },
+    {
+     "name": "Lora-BoldItalic.ttf",
+     "size": 213560,
+     "crc32": 1752403913,
+     "sha256": "f448e41ab0bf529ec7bd4f8aef843eb4d33b5608c7ed0a53128ead588e6ea9e5"
+    }
+   ]
+  },
+  {
+   "name": "Merriweather",
+   "description": "Warm serif for long-form reading",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Merriweather-Regular.ttf",
+     "size": 282844,
+     "crc32": 377522616,
+     "sha256": "10ec10d1f7a9b5f0eb1a964e06348ce20587d478c661ea36728cce7b57f3de1c"
+    },
+    {
+     "name": "Merriweather-Bold.ttf",
+     "size": 282608,
+     "crc32": 2657724140,
+     "sha256": "a2fa4f57946c62036f79d9e8b4b642515001d65af1e6a98afc0b94bf669e3f11"
+    },
+    {
+     "name": "Merriweather-Italic.ttf",
+     "size": 272256,
+     "crc32": 2626502056,
+     "sha256": "1f73096441117e56bd867a437188e98bcf8ae7dcc7f676980da2ed2b6b51554d"
+    },
+    {
+     "name": "Merriweather-BoldItalic.ttf",
+     "size": 272088,
+     "crc32": 2030812648,
+     "sha256": "f9bf9c32fc1297711b7d309cee9c9ba10ebb00148f4ceda21760f4b1b7e3e8ef"
+    }
+   ]
+  },
+  {
+   "name": "NotoSerifExtended",
+   "description": "Serif",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NotoSerif-Regular.ttf",
+     "size": 395844,
+     "crc32": 1561104259,
+     "sha256": "7032008a7534eb2addae7ba561f2f8f30127683bf015ddfbaffa2724fdf863e5"
+    },
+    {
+     "name": "NotoSerif-Bold.ttf",
+     "size": 398220,
+     "crc32": 3201158568,
+     "sha256": "f571ddb1518b420837ee93a3c36a8576677a7bae45270b2c8907f939ebab5673"
+    },
+    {
+     "name": "NotoSerif-Italic.ttf",
+     "size": 430188,
+     "crc32": 3518984969,
+     "sha256": "141fce94b1e3c21c4029ea18968882059f34e3e1860fccd489bd4432b6018392"
+    },
+    {
+     "name": "NotoSerif-BoldItalic.ttf",
+     "size": 431356,
+     "crc32": 4043908593,
+     "sha256": "f5d535969d617a42d0a4b0b6dda8680c62332180e59c1d159dd01cb2f5491a1a"
+    }
+   ]
+  },
+  {
+   "name": "SourceSerif4",
+   "description": "Adobe transitional serif",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "SourceSerif4-Regular.ttf",
+     "size": 261868,
+     "crc32": 1989561168,
+     "sha256": "e5a4ee6a3d87bb9024796be390c6771e2a0eb1883dae25effaf57ca01668e24b"
+    },
+    {
+     "name": "SourceSerif4-Bold.ttf",
+     "size": 271568,
+     "crc32": 1502692782,
+     "sha256": "7cf4f4e1ad74f45058d5bc61716b82560442fbdcd9d3654d2dea96bf6c683d86"
+    },
+    {
+     "name": "SourceSerif4-It.ttf",
+     "size": 187808,
+     "crc32": 2756640830,
+     "sha256": "9d2950a8f1da66e21502c35d646a1d2148e79f9ea43fd2158cf02f5232e7f430"
+    },
+    {
+     "name": "SourceSerif4-BoldIt.ttf",
+     "size": 191832,
+     "crc32": 3351126733,
+     "sha256": "7b215b37f8873f5579f3f8d2ded3ca7c588e2f435cd996605ebfc5befe2cd5eb"
+    }
+   ]
+  },
+  {
+   "name": "Tinos",
+   "description": "Refreshing serif font with improved on-screen readability",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Tinos-Regular.ttf",
+     "size": 521588,
+     "crc32": 2611086134,
+     "sha256": "60a0e8ef0c04dd5dd69ffe91025fa2ae5836cbd35600a82ba031977557e2cb61"
+    },
+    {
+     "name": "Tinos-Bold.ttf",
+     "size": 597880,
+     "crc32": 3410619929,
+     "sha256": "393269dbab8899f938db19783eca5eac92eb431f7ae0ab45b8349ca895f1a06b"
+    },
+    {
+     "name": "Tinos-Italic.ttf",
+     "size": 565016,
+     "crc32": 2957368703,
+     "sha256": "5942266ed398b155d7dc23e36833e7ec6be988f2439bdbeb8ef1bede808eaa91"
+    },
+    {
+     "name": "Tinos-BoldItalic.ttf",
+     "size": 578976,
+     "crc32": 3666323609,
+     "sha256": "a5de79f0fe863ea0954757acb3d47b3ccd0a930ce3dd5b97230cd3866790a06e"
+    }
+   ]
+  },
+  {
+   "name": "Domitian",
+   "description": "A humanist serif for literary reading",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Domitian-Roman.otf",
+     "size": 231752,
+     "crc32": 3808589737,
+     "sha256": "1f32de93c57a029c61d499c580626b8c0c311873d4a343838d9346d9f64b0917"
+    },
+    {
+     "name": "Domitian-Bold.otf",
+     "size": 189032,
+     "crc32": 3737315066,
+     "sha256": "7a5317f4216a3739d4bce648cc196aaaa336ebb1634a067225fdcd60cad7f9ee"
+    },
+    {
+     "name": "Domitian-Italic.otf",
+     "size": 191252,
+     "crc32": 1215909694,
+     "sha256": "025a6fdd61034491266997cb719888465863f28e8bf2477374f5fb33cf3a692f"
+    },
+    {
+     "name": "Domitian-BoldItalic.otf",
+     "size": 190824,
+     "crc32": 3790435459,
+     "sha256": "1c53479b6aff0acf8e2aae5c0ef9ae7fc69ddeab2d723714bf432cdf4cd4e1a7"
+    }
+   ]
+  },
+  {
+   "name": "LibreBaskerville",
+   "description": "A serif reimplementing the classic Baskerville",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "LibreBaskerville-Regular.ttf",
+     "size": 156008,
+     "crc32": 3467909852,
+     "sha256": "df9fddf43dbd7de435c316b86a52b3d6b3ad2f6fb2ed3f6fd8bdc1835f30eec1"
+    },
+    {
+     "name": "LibreBaskerville-Bold.ttf",
+     "size": 154332,
+     "crc32": 2218003418,
+     "sha256": "62e23c5e6bf1e68fc0ef4ddeeab894ac21c808027f6cb6730cda2055a159ae03"
+    },
+    {
+     "name": "LibreBaskerville-Italic.ttf",
+     "size": 162224,
+     "crc32": 2032237074,
+     "sha256": "82d05fab9a1c07f4eb4bc891fb0043a74fba1bed27ea919f61d94dbc5b54a4f6"
+    },
+    {
+     "name": "LibreBaskerville-BoldItalic.ttf",
+     "size": 163664,
+     "crc32": 2421798343,
+     "sha256": "5b9fcb6c9532a0f27202fc3801f81453d62a5cd0601aaa63c240fd0dea832caf"
+    }
+   ]
+  },
+  {
+   "name": "Vollkorn",
+   "description": "A serif for bread and butter use by Friedrich Althausen",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Vollkorn-Regular.ttf",
+     "size": 363532,
+     "crc32": 1384441060,
+     "sha256": "23faf7a5b912d88644f0390091336c947c067f542accb504d688339b9fb4bf62"
+    },
+    {
+     "name": "Vollkorn-Bold.ttf",
+     "size": 364984,
+     "crc32": 3378073408,
+     "sha256": "c5b9e8e2971842bd32c1629b6200faea707c0e80203347932049694acf30cd9e"
+    },
+    {
+     "name": "Vollkorn-Italic.ttf",
+     "size": 284128,
+     "crc32": 4074506767,
+     "sha256": "ae4f64bbca18c45b9c7a8b9a9b63a16a7c4d0b762964134af9385b8cf4c6e722"
+    },
+    {
+     "name": "Vollkorn-BoldItalic.ttf",
+     "size": 285280,
+     "crc32": 4226343310,
+     "sha256": "b10424a6ec3e5f7464cfc63623dd09b27a6f4e4de6fa0fb7ee0c4e3a57208ea4"
+    }
+   ]
+  },
+  {
+   "name": "Alegreya",
+   "description": "Calligraphic serif/display",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Alegreya-Regular.ttf",
+     "size": 267892,
+     "crc32": 200324024,
+     "sha256": "2ad2518c5f8c73c28e8d8f015dbb4eeda67aebf94ae54b2ed1b6223a1ce37fc1"
+    },
+    {
+     "name": "Alegreya-Bold.ttf",
+     "size": 268328,
+     "crc32": 2215196827,
+     "sha256": "ee281ad1ad41bbc23fa41c29b0ad35d2f48e74dcd72b0f398e5c083b65e64e62"
+    },
+    {
+     "name": "Alegreya-Italic.ttf",
+     "size": 270220,
+     "crc32": 3313925914,
+     "sha256": "103df9d205f6d4415c3d89b8446a5e47ad8654281ef64db39f03ec76001a1475"
+    },
+    {
+     "name": "Alegreya-BoldItalic.ttf",
+     "size": 270416,
+     "crc32": 3719842999,
+     "sha256": "28b5cd987dc57007b465d9b43bc74d89fe2460bfe075a412131b870c9e392821"
+    }
+   ]
+  },
+  {
+   "name": "IBMPlexSans",
+   "description": "IBM corporate sans-serif",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "IBMPlexSans-Regular.ttf",
+     "size": 207768,
+     "crc32": 2331810116,
+     "sha256": "b47ebd72b5ce53b60f909033ff84d6fc12358cc147e2981f8c321ad3f36246b6"
+    },
+    {
+     "name": "IBMPlexSans-Bold.ttf",
+     "size": 207396,
+     "crc32": 627176687,
+     "sha256": "22f59d358e8b9b9fb38ac6ee26a7ea7263ffa1c89a9056c101acff5add91f5d6"
+    },
+    {
+     "name": "IBMPlexSans-Italic.ttf",
+     "size": 215392,
+     "crc32": 2383940083,
+     "sha256": "fbcfd6c96fb6188d3d65498e6f8e9719c2a3c0c2932e09255b01bd6d7c78ca12"
+    },
+    {
+     "name": "IBMPlexSans-BoldItalic.ttf",
+     "size": 215936,
+     "crc32": 1950323083,
+     "sha256": "701f8c2227fac11c2b010196b205307c30d7bd582b91a806461e7e963656cbe0"
+    }
+   ]
+  },
+  {
+   "name": "Inter",
+   "description": "Modern sans-serif",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Inter-Regular.ttf",
+     "size": 341408,
+     "crc32": 3680637343,
+     "sha256": "0460bcad20e0fc41da51c375462c5ddf1898449dfa369f3b0b462a86b9263fcd"
+    },
+    {
+     "name": "Inter-Bold.ttf",
+     "size": 343068,
+     "crc32": 44557241,
+     "sha256": "402d4a79946f9b50ff7ff8f473fbfe4c91c8882315e801d519fbd2b0a25d64d2"
+    },
+    {
+     "name": "Inter-Italic.ttf",
+     "size": 344800,
+     "crc32": 2561951478,
+     "sha256": "88a297ecac1f6e7778b2c92aa19dbcef6c1417b91b3b244e6d2edbe3b09ab643"
+    },
+    {
+     "name": "Inter-BoldItalic.ttf",
+     "size": 346696,
+     "crc32": 2118302602,
+     "sha256": "72d3c85708b5c846284d800295f4fa82a0a4ceba33508233707609340da378bc"
+    }
+   ]
+  },
+  {
+   "name": "Lexend Deca",
+   "description": "Friendly sans-serif for clear reading",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic"
+   ],
+   "files": [
+    {
+     "name": "LexendDeca-Regular.ttf",
+     "size": 78368,
+     "crc32": 2750070277,
+     "sha256": "7967b28f0e5165a338db3b59b72d77aba92cb7e522f801e79cf5b1deff30b492"
+    },
+    {
+     "name": "LexendDeca-Bold.ttf",
+     "size": 78584,
+     "crc32": 1716504841,
+     "sha256": "c108a1021d482a12bb8e8afc3e02ed69f759e1c3296b36879c122b545b7912f7"
+    },
+    {
+     "name": "LexendDeca-Italic.ttf",
+     "size": 152308,
+     "crc32": 1443785029,
+     "sha256": "2b2d45a5925c66987283af3cbcd5598147aff1249ec32d83ccfdf2a1e8e9ecc1"
+    }
+   ]
+  },
+  {
+   "name": "NotoSansExtended",
+   "description": "Sans-serif",
+   "languages": "Latin, Greek, Cyrillic, Georgian, Armenian, Ethiopic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NotoSans-Regular.ttf",
+     "size": 629024,
+     "crc32": 3699047267,
+     "sha256": "fe8c022f48d8dd29f17b744d16f9346f4357e16f7d4f7be58b000ae7c291b614"
+    },
+    {
+     "name": "NotoSans-Bold.ttf",
+     "size": 630968,
+     "crc32": 3970095610,
+     "sha256": "13a813c49624ae3ba3c5c6e72c5ebffc4b9e1e6ea32f421c04069b037c6ad431"
+    },
+    {
+     "name": "NotoSans-Italic.ttf",
+     "size": 642344,
+     "crc32": 1313021333,
+     "sha256": "feb3e57888ce3acb604f270c278cfb304c674306518771619ddbdefca42a066b"
+    },
+    {
+     "name": "NotoSans-BoldItalic.ttf",
+     "size": 644344,
+     "crc32": 4229278926,
+     "sha256": "7e34616e092593c340449baf9a259075a054c6419511ccf21ff0d83a1c9dd0d0"
+    }
+   ]
+  },
+  {
+   "name": "SourceSans3",
+   "description": "Adobe humanist sans-serif",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "SourceSans3-Regular.ttf",
+     "size": 431196,
+     "crc32": 2460776237,
+     "sha256": "4644c81b86ec9caaa76b634889968ed3c4f4f52f054855933acc7c2b21e53b0f"
+    },
+    {
+     "name": "SourceSans3-Bold.ttf",
+     "size": 428176,
+     "crc32": 2629117167,
+     "sha256": "9214b9d95e4231c609802815c2646c98174e2102d0d37f88978a7f8e71006e6a"
+    },
+    {
+     "name": "SourceSans3-It.ttf",
+     "size": 315812,
+     "crc32": 811236899,
+     "sha256": "192afd78f0f54a3c69eaf02d43f4d9a821e9d6110e41d3d25d61a7385cd580e4"
+    },
+    {
+     "name": "SourceSans3-BoldIt.ttf",
+     "size": 318700,
+     "crc32": 21398946,
+     "sha256": "7978291fc1bf314db887e0366853b33c5cf2e964c7b95cfb9ce403a6ec46a842"
+    }
+   ]
+  },
+  {
+   "name": "IBMPlexMono",
+   "description": "Monospace for code and technical reading",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "IBMPlexMono-Regular.ttf",
+     "size": 135580,
+     "crc32": 669197564,
+     "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46"
+    },
+    {
+     "name": "IBMPlexMono-Bold.ttf",
+     "size": 137784,
+     "crc32": 3337667120,
+     "sha256": "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be"
+    },
+    {
+     "name": "IBMPlexMono-Italic.ttf",
+     "size": 143920,
+     "crc32": 863417465,
+     "sha256": "3362fc791b0652193328b862c1c5f23a789bc7288b1617fa63302f88689a2a34"
+    },
+    {
+     "name": "IBMPlexMono-BoldItalic.ttf",
+     "size": 144512,
+     "crc32": 628439670,
+     "sha256": "af4e05a761e98c1adf064c48a6352c9bec1a6ad70982cd2a544149323391f98e"
+    }
+   ]
+  },
+  {
+   "name": "SourceCodePro",
+   "description": "Adobe monospace with excellent hinting",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "SourceCodePro-Regular.ttf",
+     "size": 210312,
+     "crc32": 2362040184,
+     "sha256": "74bd80d3e42a08517cd7e1108ba3d86f2da29ac0f3065be95e0357956ab9db37"
+    },
+    {
+     "name": "SourceCodePro-Bold.ttf",
+     "size": 206804,
+     "crc32": 2726449194,
+     "sha256": "b2095e0d657e6d28dc32444a9dacabab0c9241d0bf39d96371756cc9bdbc3a5f"
+    },
+    {
+     "name": "SourceCodePro-It.ttf",
+     "size": 166548,
+     "crc32": 2588859825,
+     "sha256": "9c9e0f4d016210a3c5bdfba5262637c5b26ddff4ccc382ebbc781de5961d0042"
+    },
+    {
+     "name": "SourceCodePro-BoldIt.ttf",
+     "size": 169140,
+     "crc32": 1995697800,
+     "sha256": "1b49d9304012bf8db9e5dd4104183d5c122c445d0570a2259125f71977595b90"
+    }
+   ]
+  },
+  {
+   "name": "OpenDyslexic",
+   "description": "Dyslexia-friendly font (Latin)",
+   "languages": "",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "OpenDyslexic-Regular.otf",
+     "size": 175808,
+     "crc32": 3012573229,
+     "sha256": "215f0b29780dbafa8c02f2f22118fb9e2ab6b27b6686e3f13c8754041a035f64"
+    },
+    {
+     "name": "OpenDyslexic-Bold.otf",
+     "size": 184004,
+     "crc32": 3499055985,
+     "sha256": "ee7a8b9590a78e183826d16d6a22a50f6253c62e2f7f5e0e01ef44eb0676a9e0"
+    },
+    {
+     "name": "OpenDyslexic-Italic.otf",
+     "size": 189768,
+     "crc32": 74446048,
+     "sha256": "bd5c83e5c2a3e203fe816330572afe4ece576f8e2c20fb6359bd399e6ef37aaf"
+    },
+    {
+     "name": "OpenDyslexic-BoldItalic.otf",
+     "size": 234364,
+     "crc32": 3174597887,
+     "sha256": "b71c9e7d71ae9c575a539fd109523c6eb76dcfd1696da7fba262e2216314a8b0"
+    }
+   ]
+  },
+  {
+   "name": "AtkinsonHyperlegibleNext",
+   "description": "Accessibility font for low vision",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "AtkinsonHyperlegibleNext-Regular.ttf",
+     "size": 65068,
+     "crc32": 3253905585,
+     "sha256": "88ed5c31a71584c7772963b02d04bef1eb7e3d2e9c8b9cb204339b1f82cf432c"
+    },
+    {
+     "name": "AtkinsonHyperlegibleNext-Bold.ttf",
+     "size": 66792,
+     "crc32": 3856828507,
+     "sha256": "994414047df66bb4998d01c1cb1eeb4a2ddc4622d1aa56bbb8adbeca7645b041"
+    },
+    {
+     "name": "AtkinsonHyperlegibleNext-Italic.ttf",
+     "size": 69812,
+     "crc32": 2713075107,
+     "sha256": "b7f8f03ceb28ebadb2de2332b2e869a00e8dbfb5c8e00fdbb06385770c8227e7"
+    },
+    {
+     "name": "AtkinsonHyperlegibleNext-BoldItalic.ttf",
+     "size": 71456,
+     "crc32": 3804911087,
+     "sha256": "c2d3c596b54d1565ca20d383cdfb127b50b18b500b85a774fd07d4d976cd018b"
+    }
+   ]
+  },
+  {
+   "name": "LexicaUltralegible",
+   "description": "Accessibility font for low vision / dyslexia",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "LexicaUltralegible-Regular.ttf",
+     "size": 72108,
+     "crc32": 3476349974,
+     "sha256": "588403d7e45996371969fc5fc287937a4beeef69c6409c87ea68f4d6fdca21f4"
+    },
+    {
+     "name": "LexicaUltralegible-Bold.ttf",
+     "size": 70156,
+     "crc32": 2925991977,
+     "sha256": "d59de12fd9785e27cc26dbd4337aca5a69dc73b49af9a19c14eb143966b4bbf4"
+    },
+    {
+     "name": "LexicaUltralegible-Italic.ttf",
+     "size": 72140,
+     "crc32": 317159752,
+     "sha256": "12b1e2a8ab52a322869b09c6da39dbfd0257ea01c3147fd27889606e3f2f9d8e"
+    },
+    {
+     "name": "LexicaUltralegible-BoldItalic.ttf",
+     "size": 69416,
+     "crc32": 42426342,
+     "sha256": "351401f2de965114f56332be8a15cb0990892464609a76c426eb158b915868a0"
+    }
+   ]
+  }
+ ]
+}

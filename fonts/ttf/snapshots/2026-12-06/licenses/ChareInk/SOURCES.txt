@@ -1,0 +1,5 @@
+ChareInk7-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/ChareInk7/ChareInk7-Regular.ttf
+ChareInk7-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/ChareInk7/ChareInk7-Bold.ttf
+ChareInk7-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/ChareInk7/ChareInk7-Italic.ttf
+ChareInk7-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/ChareInk7/ChareInk7-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/ChareInk7/OFL.txt

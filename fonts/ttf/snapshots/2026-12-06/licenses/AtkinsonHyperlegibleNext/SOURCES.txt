@@ -1,0 +1,5 @@
+AtkinsonHyperlegibleNext-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/googlefonts/atkinson-hyperlegible-next/main/fonts/ttf/AtkinsonHyperlegibleNext-Regular.ttf
+AtkinsonHyperlegibleNext-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/googlefonts/atkinson-hyperlegible-next/main/fonts/ttf/AtkinsonHyperlegibleNext-Bold.ttf
+AtkinsonHyperlegibleNext-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/googlefonts/atkinson-hyperlegible-next/main/fonts/ttf/AtkinsonHyperlegibleNext-Italic.ttf
+AtkinsonHyperlegibleNext-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/googlefonts/atkinson-hyperlegible-next/main/fonts/ttf/AtkinsonHyperlegibleNext-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/googlefonts/atkinson-hyperlegible-next/main/OFL.txt

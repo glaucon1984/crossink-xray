@@ -1,0 +1,5 @@
+LibreBaskerville-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/impallari/Libre-Baskerville/master/fonts/ttf/LibreBaskerville-Regular.ttf
+LibreBaskerville-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/impallari/Libre-Baskerville/master/fonts/ttf/LibreBaskerville-Bold.ttf
+LibreBaskerville-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/impallari/Libre-Baskerville/master/fonts/ttf/LibreBaskerville-Italic.ttf
+LibreBaskerville-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/impallari/Libre-Baskerville/master/fonts/ttf/LibreBaskerville-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/impallari/Libre-Baskerville/master/OFL.txt

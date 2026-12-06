@@ -1,0 +1,5 @@
+Tinos-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/tinos/Tinos-Regular.ttf
+Tinos-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/tinos/Tinos-Bold.ttf
+Tinos-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/tinos/Tinos-Italic.ttf
+Tinos-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/tinos/Tinos-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/googlefonts/tinos/main/OFL.txt

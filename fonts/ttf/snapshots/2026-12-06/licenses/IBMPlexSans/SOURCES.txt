@@ -1,0 +1,5 @@
+IBMPlexSans-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Regular.ttf
+IBMPlexSans-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Bold.ttf
+IBMPlexSans-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Italic.ttf
+IBMPlexSans-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/LICENSE.txt

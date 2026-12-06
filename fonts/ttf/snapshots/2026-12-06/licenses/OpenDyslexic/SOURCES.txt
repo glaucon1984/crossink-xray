@@ -1,0 +1,5 @@
+OpenDyslexic-Regular.otf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/OpenDyslexic/OpenDyslexic-Regular.otf
+OpenDyslexic-Bold.otf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/OpenDyslexic/OpenDyslexic-Bold.otf
+OpenDyslexic-Italic.otf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/OpenDyslexic/OpenDyslexic-Italic.otf
+OpenDyslexic-BoldItalic.otf: unmodified copy of https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/OpenDyslexic/OpenDyslexic-BoldItalic.otf
+OFL.txt: https://raw.githubusercontent.com/uxjulia/crossink-fonts/main/fonts/OpenDyslexic/OFL.txt

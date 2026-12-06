@@ -1,0 +1,5 @@
+IBMPlexSerif-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexserif/IBMPlexSerif-Regular.ttf
+IBMPlexSerif-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexserif/IBMPlexSerif-Bold.ttf
+IBMPlexSerif-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexserif/IBMPlexSerif-Italic.ttf
+IBMPlexSerif-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexserif/IBMPlexSerif-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexserif/OFL.txt

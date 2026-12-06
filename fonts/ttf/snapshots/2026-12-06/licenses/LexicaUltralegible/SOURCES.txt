@@ -1,0 +1,5 @@
+LexicaUltralegible-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/jacobxperez/lexica-ultralegible/main/fonts/ttf/LexicaUltralegible-Regular.ttf
+LexicaUltralegible-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/jacobxperez/lexica-ultralegible/main/fonts/ttf/LexicaUltralegible-Bold.ttf
+LexicaUltralegible-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/jacobxperez/lexica-ultralegible/main/fonts/ttf/LexicaUltralegible-Italic.ttf
+LexicaUltralegible-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/jacobxperez/lexica-ultralegible/main/fonts/ttf/LexicaUltralegible-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/jacobxperez/lexica-ultralegible/main/LICENSE.txt

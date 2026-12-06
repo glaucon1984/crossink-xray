@@ -1,0 +1,5 @@
+Inter-Regular.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf at {'wght': 400, 'opsz': 14} (fontTools instancer)
+Inter-Bold.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf at {'wght': 700, 'opsz': 14} (fontTools instancer)
+Inter-Italic.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter-Italic%5Bopsz%2Cwght%5D.ttf at {'wght': 400, 'opsz': 14} (fontTools instancer)
+Inter-BoldItalic.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter-Italic%5Bopsz%2Cwght%5D.ttf at {'wght': 700, 'opsz': 14} (fontTools instancer)
+OFL.txt: https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt

@@ -1,0 +1,5 @@
+Vollkorn-Regular.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/vollkorn/Vollkorn%5Bwght%5D.ttf at {'wght': 400} (fontTools instancer)
+Vollkorn-Bold.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/vollkorn/Vollkorn%5Bwght%5D.ttf at {'wght': 700} (fontTools instancer)
+Vollkorn-Italic.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/vollkorn/Vollkorn-Italic%5Bwght%5D.ttf at {'wght': 400} (fontTools instancer)
+Vollkorn-BoldItalic.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/vollkorn/Vollkorn-Italic%5Bwght%5D.ttf at {'wght': 700} (fontTools instancer)
+OFL.txt: https://raw.githubusercontent.com/google/fonts/main/ofl/vollkorn/OFL.txt

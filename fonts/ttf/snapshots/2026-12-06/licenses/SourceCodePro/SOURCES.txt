@@ -1,0 +1,5 @@
+SourceCodePro-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-code-pro/release/TTF/SourceCodePro-Regular.ttf
+SourceCodePro-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-code-pro/release/TTF/SourceCodePro-Bold.ttf
+SourceCodePro-It.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-code-pro/release/TTF/SourceCodePro-It.ttf
+SourceCodePro-BoldIt.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-code-pro/release/TTF/SourceCodePro-BoldIt.ttf
+LICENSE.md: https://raw.githubusercontent.com/adobe-fonts/source-code-pro/release/LICENSE.md

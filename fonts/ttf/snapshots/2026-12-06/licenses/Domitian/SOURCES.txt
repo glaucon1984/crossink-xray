@@ -1,0 +1,5 @@
+Domitian-Roman.otf: unmodified copy of https://mirrors.ctan.org/fonts/domitian/opentype/Domitian-Roman.otf
+Domitian-Bold.otf: unmodified copy of https://mirrors.ctan.org/fonts/domitian/opentype/Domitian-Bold.otf
+Domitian-Italic.otf: unmodified copy of https://mirrors.ctan.org/fonts/domitian/opentype/Domitian-Italic.otf
+Domitian-BoldItalic.otf: unmodified copy of https://mirrors.ctan.org/fonts/domitian/opentype/Domitian-BoldItalic.otf
+COPYING.txt: https://mirrors.ctan.org/fonts/domitian/COPYING

@@ -1,0 +1,5 @@
+Alegreya-Regular.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/alegreya/Alegreya%5Bwght%5D.ttf at {'wght': 400} (fontTools instancer)
+Alegreya-Bold.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/alegreya/Alegreya%5Bwght%5D.ttf at {'wght': 700} (fontTools instancer)
+Alegreya-Italic.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/alegreya/Alegreya-Italic%5Bwght%5D.ttf at {'wght': 400} (fontTools instancer)
+Alegreya-BoldItalic.ttf: static instance of https://raw.githubusercontent.com/google/fonts/main/ofl/alegreya/Alegreya-Italic%5Bwght%5D.ttf at {'wght': 700} (fontTools instancer)
+OFL.txt: https://raw.githubusercontent.com/google/fonts/main/ofl/alegreya/OFL.txt

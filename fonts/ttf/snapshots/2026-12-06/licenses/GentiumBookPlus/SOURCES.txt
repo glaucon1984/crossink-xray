@@ -1,0 +1,5 @@
+GentiumBookPlus-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/gentiumbookplus/GentiumBookPlus-Regular.ttf
+GentiumBookPlus-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/gentiumbookplus/GentiumBookPlus-Bold.ttf
+GentiumBookPlus-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/gentiumbookplus/GentiumBookPlus-Italic.ttf
+GentiumBookPlus-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/google/fonts/main/ofl/gentiumbookplus/GentiumBookPlus-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/google/fonts/main/ofl/gentiumbookplus/OFL.txt

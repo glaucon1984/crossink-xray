@@ -1,0 +1,5 @@
+SourceSerif4-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-serif/release/TTF/SourceSerif4-Regular.ttf
+SourceSerif4-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-serif/release/TTF/SourceSerif4-Bold.ttf
+SourceSerif4-It.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-serif/release/TTF/SourceSerif4-It.ttf
+SourceSerif4-BoldIt.ttf: unmodified copy of https://raw.githubusercontent.com/adobe-fonts/source-serif/release/TTF/SourceSerif4-BoldIt.ttf
+LICENSE.md: https://raw.githubusercontent.com/adobe-fonts/source-serif/release/LICENSE.md

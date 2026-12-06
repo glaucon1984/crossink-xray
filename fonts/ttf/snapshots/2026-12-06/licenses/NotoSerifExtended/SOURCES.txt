@@ -1,0 +1,5 @@
+NotoSerif-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/notofonts/NotoSerif/main/fonts/ttf/unhinted/instance_ttf/NotoSerif-Regular.ttf
+NotoSerif-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/notofonts/NotoSerif/main/fonts/ttf/unhinted/instance_ttf/NotoSerif-Bold.ttf
+NotoSerif-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/notofonts/NotoSerif-Italic/main/fonts/ttf/unhinted/instance_ttf/NotoSerif-Italic.ttf
+NotoSerif-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/notofonts/NotoSerif-Italic/main/fonts/ttf/unhinted/instance_ttf/NotoSerif-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/notofonts/NotoSerif/main/LICENSE
