@@ -11,13 +11,13 @@ What this build adds for the reader:
 
 - **Settings for every key on a book page.** The bezel's left and right keys, the volume keys and the Select key above them each have their own actions under `Settings > Controls`, Select with a double press as well as a short and a long one. Each pair of keys can follow the reader's orientation. In the Library's cover grid the volume keys move by a row and the bezel's keys by a cover.
 - **A better picture.** Covers on Home and in the Library in real grays where the port drew dot patterns, flat gray highlights and progress bars, and Home and the Library drawn clean, without traces of the screen before. `Settings > Display > Panel Voltage (VCOM)` sets the panel's voltage.
-- **Faster page turns.** The next page is drawn while you read the current one, and text starts to change the moment a frame begins. With anti-aliased text, the wait between a forward turn and the page starting to change went from about 530 ms to about 210 ms on the one reader this was measured on. The finished page is the same.
+- **Faster page turns.** The next page is drawn while you read the current one, the display driver prepares its frame for it too, and text starts to change the moment a frame begins. With anti-aliased text, the wait between a forward turn and the page starting to change went from about 530 ms to about 50 ms on the one reader this was measured on. The finished page is the same.
 - **A page turn animation**: the new page sweeps in across the screen, as on the vendor's firmware. It can be turned off.
 - **A faster Library.** Moving through the cover grid takes about 0.65 s a step where it took about 1.8 s.
 - **Exact chapter page counts** from the first page, and an interface that starts at the Large scale.
 - **X-Ray**, described below.
 
-It runs on one reader. Menus and settings, touch, every key, reading EPUBs, the frontlight and KOReader progress sync over Wi-Fi are in regular use there, and X-Ray, the USB drive and the book cover on the sleep screen have been checked on it and work. Firmware update from the SD card has not been tried. Each release says what was checked for it and what was not. [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md) has the details, the known gaps, and how to build and flash.
+It runs on one reader. Menus and settings, touch, every key, reading EPUBs, the frontlight and KOReader progress sync over Wi-Fi are in regular use there, and X-Ray, the USB drive, the book cover on the sleep screen and firmware update from the SD card have been checked on it and work. Each release says what was checked for it and what was not. [docs/metalio-eink4-plus.md](https://github.com/glaucon1984/crossink-xray/blob/feat/metalio-eink4plus/docs/metalio-eink4-plus.md) has the details, the known gaps, and how to build and flash.
 
 **The first flash replaces the factory bootloader, and no factory image is published for this reader.** Back up the whole flash before writing anything; the release notes say how.
 
