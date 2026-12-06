@@ -15,7 +15,7 @@ The board support is CrossPoint Reader's unmerged `feat-metalio-eink4plus` branc
 
 The SDK's display driver for this panel, with its waveform tables, comes from the vendor's own firmware, [CloudZao/Metalio-E-INK4-Plus](https://github.com/CloudZao/Metalio-E-INK4-Plus). This build takes three more things from that firmware's later versions: the short wake-up of the panel's supply, the panel voltage the factory stores for each reader, and the page wipe the page turn animation is built on. The sections below say which is which.
 
-**This port runs on one reader.** It was written to that reader for the first time on 2026-12-03 and has been in regular use there since: menus and settings, touch, every key, reading books, the frontlight with its swipe gestures, and KOReader progress sync over Wi-Fi. X-Ray, the USB drive and the book cover on the sleep screen were checked on it on 2026-12-05, and all three work. Firmware update from the SD card has not been tried on it.
+**This port runs on one reader.** It was written to that reader for the first time on 2026-12-03 and has been in regular use there since: menus and settings, touch, every key, reading books, the frontlight with its swipe gestures, and KOReader progress sync over Wi-Fi. X-Ray, the USB drive and the book cover on the sleep screen were checked on it on 2026-12-05, and all three work. Firmware update from the SD card was used on it for the first time on 2026-12-06 and worked (see [Flashing](#flashing) for what it changes).
 
 What the port brings over:
 
@@ -140,7 +140,7 @@ Home is drawn clean every time it opens as well, from the same date. CrossPoint'
 `Settings > Display > Page Turn Animation` (on by default) makes a page turn in an EPUB sweep across the screen: right to left for the next page, left to right for the previous one, in every orientation. The idea and the driver's wipe mode come from the vendor's firmware, where a wipe is the default page effect.
 
 - The page is drawn as ten bands, each starting one waveform phase (16 ms) after the one before, so the sweep takes about 144 ms. Every pixel is driven exactly as on a plain page turn, only later along the sweep.
-- A swept turn takes about 185 ms longer than a plain one: the nine extra phases, and about 40 ms to pack the page. Its frame takes about 750 ms on the test reader (about 810 ms before the changes under "Faster page turns" below).
+- A swept turn takes about 185 ms longer than a plain one: the nine extra phases, and about 40 ms to pack the page. Its frame takes about 750 ms on the test reader (about 810 ms before the changes under "Faster page turns" below), and about 620 ms when the driver has prepared it ahead, because the comparison with the old page and the packing are then already done.
 - Drawn plain, as before: a turn that gets the periodic full refresh, a page with pictures and the page right after one, and a turn with more turns already queued behind it, so a burst of key presses is as quick as without the animation.
 - Other book formats and the rest of the interface are not animated.
 
@@ -152,9 +152,9 @@ The code is one commit in the SDK fork above and one in a fork of its display dr
 
 ## Faster page turns
 
-Since 2026-12-05 a page turn in an EPUB starts to show much sooner. On the test reader, with anti-aliased text and the animation on, the time from the reader deciding to turn until the page visibly starts to change went from about 530 ms to about 210 ms for a forward turn made after a pause on the page, and to about 370 ms for any other turn. The finished page is the same as before: no pixel is driven differently.
+Since 2026-12-05 a page turn in an EPUB starts to show much sooner. On the test reader, with anti-aliased text and the animation on, the time from the reader deciding to turn until the page visibly starts to change went from about 530 ms to about 210 ms for a forward turn made after a pause on the page, and to about 370 ms for any other turn. Since 2026-12-06 the forward turn after a pause takes about 50 ms (see [The driver's frame, prepared ahead](#the-drivers-frame-prepared-ahead) below). The finished page is the same as before: no pixel is driven differently.
 
-Four changes do it, in the order they act during a turn:
+Four changes made the first step, in the order they act during a turn:
 
 - **The volume keys wake an idle reader at once.** After a second without input the main loop waits up to 50 ms between looks at the keys. The touch panel, the bezel's keys and the power key ended that wait early; the volume keys did not. They do now, from the read of the key chip the wait already made for the power key.
 - **The next page is drawn while this one is read.** About a tenth of a second after a page is shown, the reader draws the text of the following page into three spare buffers: the black-and-white frame and the two anti-aliasing planes, 312 KB of PSRAM in all, which takes about 210 ms. A forward turn then has nothing to draw. The status bar and clipping marks are added at the turn, so they are current. A key or a touch stops the drawing at its next line of text.
@@ -165,11 +165,25 @@ Only the render that a forward turn inside a chapter asks for may use a page dra
 
 A volume key turns the page when it is released, because it has a long press to tell from a short one. With its `Long Press Action` set to Ignore under `Settings > Controls > Volume Buttons` it turns when pressed, as the bezel's keys do.
 
-What is left of the wait on a turn drawn ahead is mostly the display driver's own preparation, about 145 ms: expanding the page to the panel's format, adding the grays, and comparing it with the page on the glass.
-
-Two build flags add timing to the serial log, for test builds: `-DCROSSINK_PAGE_TURN_TIMING=1` writes a `Turn ms:` line per page (from the turn being decided through each drawing pass, and whether the page had been drawn ahead) and a `Prepare ms:` line per page drawn ahead; `-DFREEINK_EPDIY_FRAME_PARTS_LOG=1` makes the display driver write where each frame's time went. Set them in the `PLATFORMIO_BUILD_FLAGS` environment variable. The numbers above are medians from such builds: 23 to 60 turns per figure, one reader, one book.
+Two build flags add timing to the serial log, for test builds: `-DCROSSINK_PAGE_TURN_TIMING=1` writes a `Turn ms:` line per page (from the turn being decided through each drawing pass, and whether the page had been drawn ahead), a `Prepare ms:` line per page drawn ahead and a `Frame ahead ms:` line when the driver has prepared its frame for it; `-DFREEINK_EPDIY_FRAME_PARTS_LOG=1` makes the display driver write where each frame's time went, and whether the frame had been prepared ahead. Set them in the `PLATFORMIO_BUILD_FLAGS` environment variable. The numbers in this section are medians from such builds: 19 to 60 turns per figure, one reader, one book.
 
 The waveform table and the driver's timing calls are one more commit in the display driver fork, and the early power-up one more in the SDK fork (see "Page turn animation" above for both).
+
+### The driver's frame, prepared ahead
+
+With the page drawn ahead, a forward turn still waited about 210 ms, and about 145 ms of that was the display driver's own preparation: expanding the page to the panel's format, adding the grays, comparing it with the page on the glass, and packing it for the animation. Since 2026-12-06 that is done ahead as well.
+
+- **While the page is read.** Once the next page is drawn into its three buffers, the reader hands them to the display driver, which works out its own frame from them: the page in the panel's format, its difference from the page on the glass, and the packed page for the animation. That takes about 180 ms, after the 210 ms of drawing, so a turn is fully prepared about half a second after a page appears. The same key or touch that stops the drawing stops this too.
+- **At the turn.** The status bar and clipping marks are still drawn at the turn, so the frame the driver is given differs from the one it prepared in those pixels. The driver keeps the black-and-white frame it prepared from, compares the two, and redoes only the groups of eight pixels that differ, about 900 of them for a status bar, in about 6 ms. Nothing is drawn ahead for the status bar, so page number, progress and clock are current, and anything else drawn at the turn (a clipping mark, a toast) is handled the same way.
+- **The panel's supply starts when the turn is decided.** With nothing left to draw, its 38 ms power-up had nothing to run beside. It now starts in the page turn itself, before the page reaches the driver, and is up about 11 ms before the frame needs it.
+
+On the test reader, from the turn being decided to the frame's first phase: 51 ms (50 to 55 over 19 turns), where it was 207 ms. The page is complete after about 670 ms, where it took about 830 ms. Each of those frames ran the same 38 phases as a frame worked out at the turn. What is left of the 51 ms is the reader's own work: loading the page from the card (22 ms), checking its fonts (9 ms), copying the frame and drawing the status bar (9 ms), and the driver's comparison (6 ms).
+
+The driver's frame is used only for the page it was prepared from and only if no other frame was drawn since; otherwise the turn goes the way described above, about 210 ms. A turn made in the half second before the preparation is finished does that too (two such turns took about 190 ms). It costs about 1.8 MB of the reader's 16 MB of PSRAM while a book is open; about 8 MB stays free.
+
+That the patched frame is the frame the driver would have worked out at the turn was compared on a PC, byte for byte: the page in the panel's format, the difference image, the set of level pairs (which decides how many phases a frame runs) and the packed page.
+
+The code is one more commit each in the display driver fork (`FREEINK.md` there describes it) and in the SDK fork (`prepareNextFrame()`, `displayPreparedFrame()` and `expectFrame()` on the panel driver).
 
 ## Known gaps
 
@@ -198,6 +212,7 @@ The build writes `firmware.factory.bin` (bootloader, partition table and firmwar
 
 - **The first flash must include the bootloader.** The bootloader has to be built by the same ESP-IDF as the firmware; with another one the panel does not come up. `pio run -e metalio_eink4_plus -t upload` writes everything, and so does writing `firmware.factory.bin` at offset 0x0.
 - Later updates can use the firmware alone, including the SD card firmware update.
+- **The SD card firmware update writes the other firmware slot.** The flash holds two (`app0` at 0x10000 and `app1` at 0x650000) and a small boot selector at 0xe000 that says which one starts. An update from the SD card goes into the slot that is not running and switches the selector. After one, the reader may run from `app1`, and firmware written over USB to 0x10000 alone would be there but not started. Write the full image, or the firmware together with the framework's `boot_app0.bin` at 0xe000, which selects `app0` again.
 - **Read the whole flash out first and keep it.** This replaces the factory bootloader, and no factory image is published for this reader:
 
   ```sh

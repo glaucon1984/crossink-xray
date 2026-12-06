@@ -538,6 +538,24 @@ class GfxRenderer {
   // right before the page's display call. Does nothing on a panel without a
   // wipe.
   void requestPageTurnWipe(bool forward) const;
+  // A page drawn ahead (three whole panel buffers: the black-and-white frame
+  // and the two anti-aliasing planes) handed to the panel driver, which works
+  // out now what it otherwise works out between a page turn and the first
+  // change on the screen. `forWipe`: the page will be shown with
+  // requestPageTurnWipe(). `stop` is asked often and ends the work when it
+  // returns true. True when the driver has the frame ready. Always false on a
+  // panel driver without this.
+  bool prepareNextFrame(const uint8_t* bw, const uint8_t* lsb, const uint8_t* msb, bool forWipe,
+                        bool (*stop)(void* context), void* context) const;
+  // Shows the frame buffer through the frame prepareNextFrame() prepared, in
+  // place of displayGrayscaleBase(FAST_REFRESH), copyGrayscalePlanes() and
+  // displayGrayBuffer(). The frame buffer may differ from the prepared frame
+  // (a status bar drawn since); the planes are the prepared ones. False, with
+  // nothing drawn, when there is no prepared frame to use.
+  bool displayPreparedFrame() const;
+  // A frame follows within a few tens of milliseconds: lets the panel driver
+  // start what it needs before it can drive the panel.
+  void expectFrame() const;
   bool supportsTextGrayscale() const;
   bool combinesGrayscaleBase() const;
   bool displayRetainedGrayscaleOverlay(int x, int y, int width, int height, bool restore = false) const;

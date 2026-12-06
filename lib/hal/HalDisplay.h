@@ -118,6 +118,20 @@ class HalDisplay {
   // call, so it is compiled for this board alone.
   using WipeDirection = EInkDisplay::WipeDirection;
   void setNextFrameWipe(WipeDirection direction) { einkDisplay.setNextFrameWipe(direction); }
+  // The next frame handed to the panel driver ahead of time, so that showing
+  // it has nothing left to work out: `bw` as the frame buffer will hold it,
+  // `lsb` and `msb` its anti-aliasing planes. `stop` ends the work early.
+  // True when the driver has the frame ready for displayPreparedFrame().
+  bool prepareNextFrame(const uint8_t* bw, const uint8_t* lsb, const uint8_t* msb, bool forWipe,
+                        bool (*stop)(void* context), void* context) {
+    return einkDisplay.prepareNextFrame(bw, lsb, msb, forWipe, stop, context);
+  }
+  // Shows the frame buffer through that prepared frame. The frame buffer may
+  // differ from `bw` (the status bar); the planes are the prepared ones.
+  // False, with nothing drawn, when the driver has no prepared frame to use.
+  bool displayPreparedFrame();
+  // A frame follows shortly: the panel's supply starts to come up now.
+  void expectFrame() { einkDisplay.expectFrame(); }
 #endif
   bool displayRetainedGrayscaleOverlay(uint16_t x, uint16_t y, uint16_t width, uint16_t height, bool restore);
   // Restore the controller's old-image plane from the saved Quick Resume frame.

@@ -4427,6 +4427,39 @@ void GfxRenderer::requestPageTurnWipe(const bool forward) const {
 #endif
 }
 
+bool GfxRenderer::prepareNextFrame(const uint8_t* bw, const uint8_t* lsb, const uint8_t* msb, const bool forWipe,
+                                   bool (*stop)(void* context), void* context) const {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // fadingFix (the panel switched off after a frame) needs no passing on: this
+  // board's driver drops the panel's supply after every frame anyway.
+  return display.prepareNextFrame(bw, lsb, msb, forWipe, stop, context);
+#else
+  (void)bw;
+  (void)lsb;
+  (void)msb;
+  (void)forWipe;
+  (void)stop;
+  (void)context;
+  return false;
+#endif
+}
+
+bool GfxRenderer::displayPreparedFrame() const {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (!display.displayPreparedFrame()) return false;
+  absoluteGrayPlanes = false;
+  return true;
+#else
+  return false;
+#endif
+}
+
+void GfxRenderer::expectFrame() const {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  display.expectFrame();
+#endif
+}
+
 bool GfxRenderer::supportsTextGrayscale() const {
 #ifdef SIMULATOR
   return !display.isInverted();

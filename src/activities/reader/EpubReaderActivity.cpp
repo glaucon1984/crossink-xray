@@ -3100,7 +3100,6 @@ bool EpubReaderActivity::idlePrepareNextPage() {
   const int nextPage = section->currentPage + 1;
   if (section->currentPage < 0 || nextPage >= section->pageCount) return false;
   auto& prepared = preparedNextPage;
-  if (prepared.holds(currentSpineIndex, nextPage)) return false;
   if (prepared.skipSpine == currentSpineIndex && prepared.skipPage == nextPage) return false;
 
   // A key or a touch the loop is about to act on stops the drawing at its next
@@ -3109,6 +3108,38 @@ bool EpubReaderActivity::idlePrepareNextPage() {
     const auto* reader = static_cast<EpubReaderActivity*>(context);
     return gpio.rawInputActive() || reader->mappedInput.hasPendingActivity();
   };
+  // The second half of the preparation: the panel driver works out its own
+  // frame from the three buffers (the page in the panel's format, compared
+  // with the page on the glass and packed for the animation), which is most of
+  // what a turn drawn ahead still waited for. The same key or touch stops it;
+  // the page drawn ahead stays, and the driver is asked again on a later tick.
+  const auto prepareFrameAhead = [&]() {
+    if (prepared.frameAhead || prepared.frameAheadRefused) return false;
+    if (SETTINGS.twoToneTextAA) {
+      // Two-tone anti-aliasing shows the planes with the grays of pictures,
+      // which the driver's prepared frame is not made for.
+      prepared.frameAheadRefused = true;
+      return false;
+    }
+#if CROSSINK_PAGE_TURN_TIMING
+    const unsigned long frameStartedAt = millis();
+#endif
+    prepared.frameAhead = renderer.prepareNextFrame(prepared.bw.get(), prepared.lsb.get(), prepared.msb.get(),
+                                                    SETTINGS.pageTurnAnimation, inputPending, this);
+    // Without input in the way the driver's answer will not change while this
+    // page waits.
+    if (!prepared.frameAhead && !inputPending(this)) prepared.frameAheadRefused = true;
+#if CROSSINK_PAGE_TURN_TIMING
+    LOG_INF("ERS", "Frame ahead ms: page=%d ready=%d refused=%d total=%lu", nextPage, prepared.frameAhead ? 1 : 0,
+            prepared.frameAheadRefused ? 1 : 0, millis() - frameStartedAt);
+#endif
+    return true;
+  };
+  if (prepared.holds(currentSpineIndex, nextPage)) {
+    if (prepared.frameAhead || prepared.frameAheadRefused || inputPending(this)) return false;
+    const HalPowerManager::Lock powerLock;  // as below
+    return prepareFrameAhead();
+  }
   if (inputPending(this)) return false;
   const auto heap = MemoryBudget::snapshot();
   if (!MemoryBudget::hasHeap(heap, IDLE_SD_FONT_PREWARM_MIN_FREE, IDLE_SD_FONT_PREWARM_MIN_MAX_ALLOC)) return false;
@@ -3198,6 +3229,7 @@ bool EpubReaderActivity::idlePrepareNextPage() {
   LOG_INF("ERS", "Prepare ms: page=%d ready=%d load+fonts=%lu bw=%lu gray=%lu total=%lu", nextPage, drawn ? 1 : 0,
           fontsAt - startedAt, bwAt - fontsAt, millis() - bwAt, millis() - startedAt);
 #endif
+  if (drawn) prepareFrameAhead();
   return true;
 }
 #endif
@@ -6765,6 +6797,12 @@ void EpubReaderActivity::pageTurn(bool isForwardTurn, const char* source) {
       section->currentPage++;
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
       turnMayUsePreparedPage = true;
+      // With the page drawn ahead little is left to do before its frame, so
+      // the panel's supply, which needs about 38 ms, starts to come up here
+      // and not when the page reaches the driver.
+      if (pagesUntilFullRefresh > 1 && preparedNextPage.holds(currentSpineIndex, section->currentPage)) {
+        renderer.expectFrame();
+      }
 #endif
     } else {
       if (shouldQueueCompletionPromptOnChapterExit()) {
@@ -8514,8 +8552,9 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   }
   const bool needsAnyGrayscale = needsTextGrayscale || needsImageGrayscale;
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  if (usePreparedPage && ReaderUtils::displayPreparedGrayscale(renderer, pagesUntilFullRefresh,
-                                                               preparedNextPage.lsb.get(), preparedNextPage.msb.get()))
+  if (usePreparedPage &&
+      ReaderUtils::displayPreparedGrayscale(renderer, pagesUntilFullRefresh, preparedNextPage.lsb.get(),
+                                            preparedNextPage.msb.get(), preparedNextPage.frameAhead))
     return true;
 #endif
   if (needsAnyGrayscale && !pageHasImages &&

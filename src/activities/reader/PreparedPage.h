@@ -13,6 +13,9 @@ namespace ReaderUtils {
 // It holds the page's text, ruled lines and publisher page marks. What depends
 // on the moment of the turn (the status bar, clipping marks, toasts) is drawn
 // over it when it is used.
+//
+// Once the three buffers are drawn they go to the panel driver, which works
+// out its own frame from them ahead of the turn as well (frameAhead).
 struct PreparedPage {
   HeapByteBuffer bw;
   HeapByteBuffer lsb;
@@ -33,6 +36,14 @@ struct PreparedPage {
   // text), so the idle step does not load it again on every tick.
   int skipSpine = -1;
   int skipPage = -1;
+  // The panel driver holds a frame worked out from these buffers as they are
+  // (GfxRenderer::prepareNextFrame), so showing the page has only the status
+  // bar's pixels left to work out. False again as soon as the buffers may
+  // change.
+  bool frameAhead = false;
+  // The driver was asked for that and said no, for a reason that will not go
+  // away while this page waits: it is not asked on every idle tick.
+  bool frameAheadRefused = false;
 
   // Three buffers of `planeBytes`, kept from then on. False without room for them.
   bool allocate(const size_t planeBytes) {
@@ -53,14 +64,18 @@ struct PreparedPage {
     return true;
   }
 
-  void discard() { ready = false; }
+  void discard() {
+    ready = false;
+    frameAhead = false;
+    frameAheadRefused = false;
+  }
 
   void release() {
     bw.reset();
     lsb.reset();
     msb.reset();
     bytes = 0;
-    ready = false;
+    discard();
   }
 
   bool holds(const int wantedSpine, const int wantedPage) const {

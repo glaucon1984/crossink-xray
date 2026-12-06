@@ -90,13 +90,21 @@ bool displayDeferredGrayscale(GfxRenderer& renderer, int& pagesUntilFullRefresh,
 // displayDeferredGrayscale() gives a combined driver, without drawing anything.
 // Returns false, with nothing displayed, on cleanup turns and for drivers that
 // do not combine the base: the caller takes its usual path.
+//
+// frameAhead: the panel driver was handed these planes and the page's frame
+// ahead of time (PreparedPage::frameAhead) and may still hold its own frame
+// for them. It then shows the framebuffer through that frame, redoing only
+// what was drawn into the framebuffer since (the status bar); if another
+// frame came between, it says no and the three calls below do the work.
 inline bool displayPreparedGrayscale(GfxRenderer& renderer, int& pagesUntilFullRefresh, const uint8_t* lsb,
-                                     const uint8_t* msb) {
+                                     const uint8_t* msb, const bool frameAhead = false) {
   if (pagesUntilFullRefresh <= 1 || !renderer.combinesGrayscaleBase() || !lsb || !msb) return false;
-  renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
+  if (!frameAhead || !renderer.displayPreparedFrame()) {
+    renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
+    renderer.copyGrayscalePlanes(lsb, msb);
+    renderer.displayGrayBuffer();
+  }
   pagesUntilFullRefresh--;
-  renderer.copyGrayscalePlanes(lsb, msb);
-  renderer.displayGrayBuffer();
   renderer.cleanupGrayscaleWithFrameBuffer();
   return true;
 }
