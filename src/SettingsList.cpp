@@ -73,12 +73,16 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
   add(SettingInfo::Enum(StrId::STR_FONT_FAMILY, &CrossPointSettings::fontFamily,
                         {StrId::STR_LEXEND_DECA, StrId::STR_BITTER}, "fontFamily", StrId::STR_CAT_READER));
   add(buildBuiltinFontSizeSetting());
+#if !(defined(FONT_MANIFEST_SCALABLE_ONLY) && FONT_MANIFEST_SCALABLE_ONLY)
+  // Which .cpfont sizes the font downloader fetches. A build whose catalog has
+  // only TTF/OTF faces (each serves every size) leaves the setting out.
   add(SettingInfo::Enum(StrId::STR_SD_FONT_SIZE_RANGE, &CrossPointSettings::sdFontSizeRange,
                         {StrId::STR_FONT_RANGE_TEENSY, StrId::STR_FONT_RANGE_TINY, StrId::STR_FONT_RANGE_XLARGE,
                          StrId::STR_FONT_RANGE_ALL},
                         "sdFontSizeRange", StrId::STR_CAT_READER)
           .withEnumRawValues({CrossPointSettings::SD_FONT_RANGE_TEENSY, CrossPointSettings::SD_FONT_RANGE_TINY,
                               CrossPointSettings::SD_FONT_RANGE_XLARGE, CrossPointSettings::SD_FONT_RANGE_ALL}));
+#endif
   add(SettingInfo::Value(StrId::STR_LINE_SPACING, &CrossPointSettings::lineHeightPercent,
                          {CrossPointSettings::MIN_LINE_HEIGHT_PERCENT, CrossPointSettings::MAX_LINE_HEIGHT_PERCENT,
                           CrossPointSettings::LINE_HEIGHT_PERCENT_STEP},

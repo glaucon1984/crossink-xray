@@ -84,6 +84,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #endif
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
 #include <HalPanelVcom.h>
+#include <MetalioPlusPanelIdle.h>
 #include <WiFi.h>
 #include <esp_wifi.h>
 #endif
@@ -1566,6 +1567,21 @@ void setup() {
         if (err != ESP_OK) LOG_ERR("WIFI", "Limiting to 802.11b/g/n failed: %d", err);
       },
       ARDUINO_EVENT_WIFI_STA_START);
+  // While the radio is on, the panel's XSTL line is held low between frames,
+  // or a still picture darkens within seconds (MetalioPlusPanelIdle.h).
+  WiFi.onEvent(
+      [](arduino_event_id_t event, arduino_event_info_t) {
+        static bool sta = false;
+        static bool ap = false;
+        if (event == ARDUINO_EVENT_WIFI_STA_START || event == ARDUINO_EVENT_WIFI_STA_STOP) {
+          sta = event == ARDUINO_EVENT_WIFI_STA_START;
+        } else if (event == ARDUINO_EVENT_WIFI_AP_START || event == ARDUINO_EVENT_WIFI_AP_STOP) {
+          ap = event == ARDUINO_EVENT_WIFI_AP_START;
+        } else {
+          return;
+        }
+        freeink::metalioplus::setRadioActive(sta || ap);
+      });
 #endif
 
   const auto wakeupReason = usbSleepWake ? HalGPIO::WakeupReason::PowerButton : gpio.getWakeupReason();

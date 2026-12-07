@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <FilePublication.h>
+#include <FontFileTypes.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <I18n.h>
@@ -97,8 +98,17 @@ std::string normalizedFontFamilyName(const std::string& familyName) {
   return normalized;
 }
 
+// A manifest file is a .cpfont of one point size ("<Family>_<size>.cpfont"), or, on
+// readers with scalable fonts, a static .ttf/.otf face of the family, which has no
+// size: outPointSize is 0 for it, as the registry records scalable files.
 bool parseManifestPointSize(const char* filename, uint8_t& outPointSize) {
   if (!filename) return false;
+#if CROSSINK_SCALABLE_FONTS
+  if (fontfiles::isScalable(filename)) {
+    outPointSize = 0;
+    return FontInstaller::isValidCpfontFilename(filename);
+  }
+#endif
   static constexpr char kExt[] = ".cpfont";
   static constexpr size_t kExtLen = sizeof(kExt) - 1;
   const size_t nameLen = strlen(filename);
@@ -397,7 +407,8 @@ bool FontDownloadActivity::fetchAndParseManifest() {
           errorMessage_ = "Invalid font manifest";
           return false;
         }
-        if (CrossPointSettings::isSdFontPointSizeAllowedForRange(pointSize, SETTINGS.sdFontSizeRange)) {
+        // Download Font Size Range picks .cpfont sizes; a scalable face serves every size.
+        if (pointSize == 0 || CrossPointSettings::isSdFontPointSizeAllowedForRange(pointSize, SETTINGS.sdFontSizeRange)) {
           stringBytes += strlen(fileName) + 1;
           ++retainedFileCount;
           hasAllowedFile = true;
@@ -471,7 +482,8 @@ bool FontDownloadActivity::fetchAndParseManifest() {
           return false;
         }
 
-        if (!CrossPointSettings::isSdFontPointSizeAllowedForRange(file.pointSize, SETTINGS.sdFontSizeRange)) {
+        if (file.pointSize != 0 &&
+            !CrossPointSettings::isSdFontPointSizeAllowedForRange(file.pointSize, SETTINGS.sdFontSizeRange)) {
           continue;
         }
 
@@ -551,7 +563,24 @@ bool FontDownloadActivity::installedFilesMatch(const ManifestFamily& family, boo
 
   for (size_t i = 0; i < family.fileCount; ++i) {
     const ManifestFile& file = manifestFiles_[family.fileStart + i];
-    const SdCardFontFileInfo* installedFile = installedFamily->findFile(file.pointSize);
+    const SdCardFontFileInfo* installedFile = nullptr;
+    if (file.pointSize == 0) {
+      // A scalable face is matched by its file name. A family installed as .cpfont
+      // packs has none of them, so the catalog's TTF family shows as an update.
+      if (installedFamily->isScalable() && installedFamily->ensureDetails()) {
+        const size_t nameLength = strlen(file.name);
+        for (const auto& candidate : installedFamily->files) {
+          const size_t pathLength = candidate.path.size();
+          if (pathLength > nameLength && candidate.path[pathLength - nameLength - 1] == '/' &&
+              candidate.path.compare(pathLength - nameLength, nameLength, file.name) == 0) {
+            installedFile = &candidate;
+            break;
+          }
+        }
+      }
+    } else {
+      installedFile = installedFamily->findFile(file.pointSize);
+    }
     if (!installedFile) {
       hasUpdate = true;
       continue;
@@ -958,7 +987,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
     }
 
     if (!fontInstaller_.validateCpfontFile(tempPath)) {
-      LOG_ERR("FONT", "Invalid .cpfont: %s", tempPath);
+      LOG_ERR("FONT", "Invalid font file: %s", tempPath);
       Storage.remove(tempPath);
       failDownload(std::string("Downloaded font file was invalid: ") + file.name, tr(STR_FONT_DOWNLOAD_CHECKSUM_HINT));
       return;
@@ -972,6 +1001,14 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
     }
     fontsChanged_ = true;
     currentFileIndex_++;
+  }
+
+  // A family folder holds either .cpfont packs or outline faces. When the TTF
+  // family replaces packs installed under the same name, the packs go.
+  if (family.fileCount > 0 && manifestFiles_[family.fileStart].pointSize == 0 &&
+      !fontInstaller_.removeBitmapFiles(family.installName.c_str())) {
+    failDownload(tr(STR_FONT_DOWNLOAD_INTERRUPTED), tr(STR_FONT_DOWNLOAD_RETRY_HINT));
+    return;
   }
 
   fontInstaller_.refreshRegistry();
