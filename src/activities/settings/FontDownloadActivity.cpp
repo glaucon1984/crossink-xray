@@ -56,6 +56,13 @@ Rect downloadCancelButtonRect(const GfxRenderer& renderer, const ThemeMetrics& m
 constexpr int FONT_DOWNLOAD_MAX_ATTEMPTS = 3;
 constexpr int FONT_MANIFEST_MAX_ATTEMPTS = 5;
 constexpr uint32_t FONT_DOWNLOAD_RETRY_DELAY_MS = 500;
+// The least time between two redraws of the progress bar while a file comes
+// in; 0 redraws at every progress report (every 64KB / 250ms). A panel that
+// takes half a second per frame is otherwise driven without a pause for the
+// whole download, which leaves it darker for a while afterwards.
+#ifndef FONT_PROGRESS_REDRAW_MS
+#define FONT_PROGRESS_REDRAW_MS 0
+#endif
 
 bool isGitHubReleaseAssetBaseUrl(const std::string& baseUrl) {
   return baseUrl.rfind("https://github.com/", 0) == 0 && baseUrl.find("/releases/download/") != std::string::npos;
@@ -930,6 +937,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
         LOG_DBG("FONT", "Retrying %s (%d/%d)", file.name, attempt, FONT_DOWNLOAD_MAX_ATTEMPTS);
       }
       requestUpdateAndWait();
+      lastProgressDrawAt_ = millis();
       if (attempt > 1) delay(FONT_DOWNLOAD_RETRY_DELAY_MS);
 
       result = HttpDownloader::downloadToFile(
@@ -937,6 +945,11 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
           [this](size_t downloaded, size_t total) {
             fileProgress_ = downloaded;
             fileTotal_ = total;
+#if FONT_PROGRESS_REDRAW_MS > 0
+            const uint32_t now = millis();
+            if (downloaded != total && now - lastProgressDrawAt_ < FONT_PROGRESS_REDRAW_MS) return;
+            lastProgressDrawAt_ = now;
+#endif
             requestUpdate(true);
           },
           &cancelRequested_, "", "", downloadOptions);

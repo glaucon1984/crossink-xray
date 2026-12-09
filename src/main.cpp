@@ -1567,8 +1567,10 @@ void setup() {
         if (err != ESP_OK) LOG_ERR("WIFI", "Limiting to 802.11b/g/n failed: %d", err);
       },
       ARDUINO_EVENT_WIFI_STA_START);
-  // While the radio is on, the panel's XSTL line is held low between frames,
-  // or a still picture darkens within seconds (MetalioPlusPanelIdle.h).
+  // The board is told when the radio starts and stops. It acts on it only when
+  // built to hold the panel's XSTL line low while the radio is on, which this
+  // build is not (FREEINK_METALIOPLUS_XSTL_LOW_WITH_RADIO=0, see
+  // MetalioPlusPanelIdle.h).
   WiFi.onEvent(
       [](arduino_event_id_t event, arduino_event_info_t) {
         static bool sta = false;
