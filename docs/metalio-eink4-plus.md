@@ -174,11 +174,11 @@ Four changes made the first step, in the order they act during a turn:
 - **The panel's supply comes up while the page is prepared**, not after it, so the frame no longer waits about 38 ms for it.
 - **Black and white pixels change from the frame's first phase.** The page-turn waveform table ended every transition together, so text waited about eleven phases (175 ms) for the few pixels with the longest transition, a gray edge where the old page had ink, and nothing visible happened meanwhile. The table used for text pages now starts every transition together. Each pixel gets the sequence it got before, only earlier; gray edges finish a little after the letters. With the animation, the new page now visibly replaces the old one across the sweep. Pages with pictures keep the old table, whose grays arrive together.
 
-Only the render that a forward turn inside a chapter asks for may use a page drawn ahead, and only if it is still that page with the same layout, font and margins. Any other render (a setting, a bookmark, a menu closing, a relayout) discards it and it is drawn again afterwards. Drawn at the turn as before: a backward turn, the first page of a chapter, a page with pictures, the periodic full refresh, turns queued in a burst, and a turn made before the drawing ahead has finished. It is used with anti-aliased text in black on white, not in Night Mode.
+Only the render that a turn inside a chapter asks for may use a page drawn ahead, and only if it is still that page with the same layout, font and margins. Any other render (a setting, a bookmark, a menu closing, a relayout) discards it and it is drawn again afterwards. Drawn at the turn as before: a backward turn other than the one to the page just left (see "The page just left, kept" below), the first page of a chapter, a page with pictures, the periodic full refresh, turns queued in a burst, and a turn made before the drawing ahead has finished. It is used with anti-aliased text in black on white, not in Night Mode.
 
 A volume key turns the page when it is released, because it has a long press to tell from a short one. With its `Long Press Action` set to Ignore under `Settings > Controls > Volume Buttons` it turns when pressed, as the bezel's keys do.
 
-Two build flags add timing to the serial log, for test builds: `-DCROSSINK_PAGE_TURN_TIMING=1` writes a `Turn ms:` line per page (from the turn being decided through each drawing pass, and whether the page had been drawn ahead), a `Prepare ms:` line per page drawn ahead and a `Frame ahead ms:` line when the driver has prepared its frame for it; `-DFREEINK_EPDIY_FRAME_PARTS_LOG=1` makes the display driver write where each frame's time went, and whether the frame had been prepared ahead. Set them in the `PLATFORMIO_BUILD_FLAGS` environment variable. The numbers in this section are medians from such builds: 19 to 60 turns per figure, one reader, one book.
+Two build flags add timing to the serial log, for test builds: `-DCROSSINK_PAGE_TURN_TIMING=1` writes a `Turn ms:` line per page (from the turn being decided through each drawing pass, whether the page had been drawn ahead, and whether it was a turn back), a `Prepare ms:` line per page drawn ahead and a `Frame ahead ms:` line when the driver has prepared its frame for it; `-DFREEINK_EPDIY_FRAME_PARTS_LOG=1` makes the display driver write where each frame's time went, and whether the frame had been prepared ahead. Set them in the `PLATFORMIO_BUILD_FLAGS` environment variable. The numbers in this section are medians from such builds: 19 to 60 turns per figure, one reader, one book.
 
 The waveform table and the driver's timing calls are one more commit in the display driver fork, and the early power-up one more in the SDK fork (see "Page turn animation" above for both).
 
@@ -197,6 +197,21 @@ The driver's frame is used only for the page it was prepared from and only if no
 That the patched frame is the frame the driver would have worked out at the turn was compared on a PC, byte for byte: the page in the panel's format, the difference image, the set of level pairs (which decides how many phases a frame runs) and the packed page.
 
 The code is one more commit each in the display driver fork (`FREEINK.md` there describes it) and in the SDK fork (`prepareNextFrame()`, `displayPreparedFrame()` and `expectFrame()` on the panel driver).
+
+### The page just left, kept
+
+A backward turn had nothing prepared and took about 360 ms to start. Since 2026-12-09 a turn back to the page just left finds its page already drawn.
+
+- **Three sets of buffers where there was one.** A page drawn ahead used to be drawn over as soon as it was on the screen. Now the buffers of the page being read and of the page before it are kept, and the next page is drawn into a third set. A turn looks its page up in the three.
+- **Nothing is drawn for it.** Only the next page is ever drawn ahead, as before, so the work per page read is the same. That is also its limit: the kept pages are the ones that were drawn ahead, so a second turn back in a row, or a turn back from a page that was itself drawn at the turn, is drawn at the turn.
+- **The driver's frame is not prepared for it.** The driver holds one prepared frame, for the next page. A turn back goes through the driver's own preparation, about 140 ms, which is most of what is left.
+- **Forward again is covered.** After a turn back, the page come from is still held: only the driver's frame for it is worked out again, in about 180 ms, and the turn forward then starts as any prepared turn does.
+
+On the test reader, from the turn being decided to the frame's first phase: 197 ms (189 to 207 over 12 turns back to the page just left), against 363 ms (282 to 388 over 21) for turns back drawn at the turn in the same session. The page is complete after about 820 ms, where it took about 985 ms. Forward turns in that session started after 59 ms (54 to 75 over 26); loading the page from the card took 28 ms there against 22 ms in the session above, for turns drawn at the turn as well, and why was not traced.
+
+It costs two more sets of buffers, about 0.6 MB of PSRAM, taken over the first two turns in a book. With a book open 6.1 MB of the 16 MB was free in that session. Without room for a new set the reader draws the next page over the page before, then over the page being read, which is what it did before.
+
+The same rule decides what may be used: any render that is not a turn inside the chapter discards all three sets. The code is in CrossInk only (`PreparedPages` in `src/activities/reader/PreparedPage.h`); the SDK and the display driver are unchanged.
 
 ## Hyphenation and language downloads
 

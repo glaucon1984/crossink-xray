@@ -231,14 +231,18 @@ class EpubReaderActivity final : public Activity {
   int idlePrewarmPage = -1;
   int idlePrewarmFontId = 0;
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // The next page, drawn while this one is read (see PreparedPage). Any render
-  // discards it, except the one a forward turn inside the chapter asks for,
-  // which uses it if it still names that page.
-  ReaderUtils::PreparedPage preparedNextPage;
+  // The next page, drawn while this one is read, and the buffers of this page
+  // and the one before it, kept from when they were drawn (see PreparedPages).
+  // Any render discards them all, except the one a turn inside the chapter
+  // asks for, which uses the set that names its page, if there is one.
+  ReaderUtils::PreparedPages preparedPages;
   // Set by such a turn and taken by the render it requests.
   bool turnMayUsePreparedPage = false;
-  // Draws the next page into preparedNextPage. Called with RenderLock held from
-  // the idle loop; a key or touch stops it. True when it used this tick.
+  // A turn inside the chapter has just moved section->currentPage: its render
+  // may use a kept set, and the panel's supply starts if there is one.
+  void expectPreparedPageTurn();
+  // Draws the next page into a set of preparedPages. Called with RenderLock held
+  // from the idle loop; a key or touch stops it. True when it used this tick.
   bool idlePrepareNextPage();
 #endif
   bool paceSampleWarmupPending = true;

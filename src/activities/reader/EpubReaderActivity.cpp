@@ -3098,8 +3098,17 @@ bool EpubReaderActivity::idlePrepareNextPage() {
   }
   const int nextPage = section->currentPage + 1;
   if (section->currentPage < 0 || nextPage >= section->pageCount) return false;
-  auto& prepared = preparedNextPage;
-  if (prepared.skipSpine == currentSpineIndex && prepared.skipPage == nextPage) return false;
+  if (preparedPages.skipSpine == currentSpineIndex && preparedPages.skipPage == nextPage) return false;
+  // The next page may be here already: it was the page being read before a
+  // turn back. It counts only as this tick would draw it.
+  ReaderUtils::PreparedPage* preparedSet = preparedPages.find(currentSpineIndex, nextPage);
+  if (preparedSet && (preparedSet->frameAhead || preparedSet->frameAheadRefused)) return false;  // all done
+  const ReaderViewportLayout layout = computeReaderViewportLayout(renderer, false, false);
+  if (preparedSet && !preparedSet->drawnAs(section->layoutSignature(), fontId, layout.marginTop, layout.marginRight,
+                                           layout.marginBottom, layout.marginLeft, renderer.getBufferSize())) {
+    preparedSet->discard();
+    preparedSet = nullptr;
+  }
 
   // A key or a touch the loop is about to act on stops the drawing at its next
   // page element; the turn it asks for then draws its page itself.
@@ -3113,6 +3122,7 @@ bool EpubReaderActivity::idlePrepareNextPage() {
   // what a turn drawn ahead still waited for. The same key or touch stops it;
   // the page drawn ahead stays, and the driver is asked again on a later tick.
   const auto prepareFrameAhead = [&]() {
+    auto& prepared = *preparedSet;
     if (prepared.frameAhead || prepared.frameAheadRefused) return false;
     if (SETTINGS.twoToneTextAA) {
       // Two-tone anti-aliasing shows the planes with the grays of pictures,
@@ -3134,31 +3144,33 @@ bool EpubReaderActivity::idlePrepareNextPage() {
 #endif
     return true;
   };
-  if (prepared.holds(currentSpineIndex, nextPage)) {
-    if (prepared.frameAhead || prepared.frameAheadRefused || inputPending(this)) return false;
+  if (preparedSet) {
+    if (inputPending(this)) return false;
     const HalPowerManager::Lock powerLock;  // as below
     return prepareFrameAhead();
   }
   if (inputPending(this)) return false;
   const auto heap = MemoryBudget::snapshot();
   if (!MemoryBudget::hasHeap(heap, IDLE_SD_FONT_PREWARM_MIN_FREE, IDLE_SD_FONT_PREWARM_MIN_MAX_ALLOC)) return false;
-  if (!prepared.allocate(renderer.getBufferSize())) return false;
-  prepared.discard();
+  // Not the buffers of the page being read or of the one before it while
+  // there are others: a turn back finds its page in those.
+  preparedSet = preparedPages.claimForNextPage(renderer.getBufferSize(), currentSpineIndex, section->currentPage);
+  if (!preparedSet) return false;
+  auto& prepared = *preparedSet;
 
   const HalPowerManager::Lock powerLock;  // the idle clock would make this four times as long
 #if CROSSINK_PAGE_TURN_TIMING
   const unsigned long startedAt = millis();
 #endif
   const auto skipPage = [&]() {
-    prepared.skipSpine = currentSpineIndex;
-    prepared.skipPage = nextPage;
+    preparedPages.skipSpine = currentSpineIndex;
+    preparedPages.skipPage = nextPage;
     return true;
   };
   auto page = section->loadPage(nextPage);
   if (!page) return skipPage();
   if (page->hasImages() || !page->hasText()) return skipPage();
 
-  const ReaderViewportLayout layout = computeReaderViewportLayout(renderer, false, false);
   const bool foregroundBlack = ReaderUtils::readerForegroundBlack();
   const int contentBottom = renderer.getScreenHeight() - layout.marginBottom;
   const GfxRenderer::TextDarknessScope darkness(renderer, SETTINGS.textDarkness);
@@ -6754,6 +6766,18 @@ bool EpubReaderActivity::isAtBookStart() const {
   return !activeFootnotePreview && section && currentSpineIndex == 0 && section->currentPage == 0;
 }
 
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+void EpubReaderActivity::expectPreparedPageTurn() {
+  turnMayUsePreparedPage = true;
+  // With the page drawn ahead little is left to do before its frame, so the
+  // panel's supply, which needs about 38 ms, starts to come up here and not
+  // when the page reaches the driver.
+  if (pagesUntilFullRefresh > 1 && preparedPages.find(currentSpineIndex, section->currentPage)) {
+    renderer.expectFrame();
+  }
+}
+#endif
+
 void EpubReaderActivity::pageTurn(bool isForwardTurn, const char* source) {
 #if CROSSINK_PAGE_TURN_TIMING
   turnDecidedAtMs.store(millis(), std::memory_order_relaxed);
@@ -6815,13 +6839,7 @@ void EpubReaderActivity::pageTurn(bool isForwardTurn, const char* source) {
     if (section->currentPage < section->pageCount - 1 || section->isBuilding() || section->isPartial()) {
       section->currentPage++;
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
-      turnMayUsePreparedPage = true;
-      // With the page drawn ahead little is left to do before its frame, so
-      // the panel's supply, which needs about 38 ms, starts to come up here
-      // and not when the page reaches the driver.
-      if (pagesUntilFullRefresh > 1 && preparedNextPage.holds(currentSpineIndex, section->currentPage)) {
-        renderer.expectFrame();
-      }
+      expectPreparedPageTurn();
 #endif
     } else {
       if (shouldQueueCompletionPromptOnChapterExit()) {
@@ -6863,6 +6881,9 @@ void EpubReaderActivity::pageTurn(bool isForwardTurn, const char* source) {
     armReadingPaceWarmup("back_page");
     if (section->currentPage > 0) {
       section->currentPage--;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+      expectPreparedPageTurn();  // the page just left, if its buffers were kept
+#endif
     } else if (currentSpineIndex > 0) {
       nextPageNumber = 0;
       pendingPageJump = std::numeric_limits<uint16_t>::max();
@@ -6887,16 +6908,17 @@ void EpubReaderActivity::render(RenderLock&& lock) {
   idleTtfJob.reset();
 #endif
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // The page drawn ahead serves the render of a forward turn inside the
-  // chapter and no other: a render for any other reason may show a page that
-  // has changed (a setting, a clipping, a relayout), so it starts from nothing.
-  // Whatever this render does, the prepared page is spent when it returns.
-  if (!turnMayUsePreparedPage) preparedNextPage.discard();
+  // The pages drawn ahead serve the render of a turn inside the chapter and no
+  // other: a render for any other reason may show a page that has changed (a
+  // setting, a clipping, a relayout), so it starts from nothing. A turn's
+  // render keeps them, for the turns after it; what it puts on the panel makes
+  // the driver's frame for any of them out of date.
+  if (!turnMayUsePreparedPage) preparedPages.discardAll();
   turnMayUsePreparedPage = false;
-  struct SpendPreparedPage {
-    ReaderUtils::PreparedPage& prepared;
-    ~SpendPreparedPage() { prepared.discard(); }
-  } spendPreparedPage{preparedNextPage};
+  struct ForgetFramesAhead {
+    ReaderUtils::PreparedPages& pages;
+    ~ForgetFramesAhead() { pages.forgetFramesAhead(); }
+  } forgetFramesAhead{preparedPages};
 #endif
   // Also drain on error/end screens and early returns, while the render lock
   // still protects the session. Normal pages drain before starting their timer.
@@ -8217,6 +8239,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     bool composed = false;
     bool panel = false;
     bool prepared = false;  // the page had been drawn ahead (PreparedPage)
+    bool backward = false;  // a turn back
     ~RenderTiming() {
       if (!composed) return;
 #if CROSSINK_PAGE_TURN_TIMING
@@ -8232,9 +8255,10 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
       const unsigned long queueMs = turn && prepFrom >= decided ? prepFrom - decided : 0;
       LOG_INF("ERS",
               "Turn ms: turn=%d queue=%lu prep=%lu preview=%lu fonts=%lu draw=%lu gray=%lu show=%lu total=%lu "
-              "prepared=%d",
+              "prepared=%d back=%d",
               turn ? 1 : 0, queueMs, started - prepFrom, previewDone - started, fontsDone - previewDone,
-              bwDone - fontsDone, grayMs, now - bwDone - grayMs, now - (turn ? decided : prepFrom), prepared ? 1 : 0);
+              bwDone - fontsDone, grayMs, now - bwDone - grayMs, now - (turn ? decided : prepFrom), prepared ? 1 : 0,
+              backward ? 1 : 0);
 #else
       LOG_DBG("ERS", "Page render ms: preview=%lu fonts=%lu draw=%lu display=%lu total=%lu", previewDone - started,
               fontsDone - previewDone, bwDone - fontsDone, millis() - bwDone, millis() - started);
@@ -8336,20 +8360,25 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   const bool pageHasImagesNeedingDecode =
       !deferImageLoading && pageHasImages && page->hasImagesNeedingDecode(needsImageGrayscale);
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // The page drawn ahead stands in for the drawing below when it is this page,
+  // A page drawn ahead stands in for the drawing below when it is this page,
   // drawn as this call would draw it, and the frame goes out the way it was
   // prepared for: an ordinary anti-aliased text turn. render() has already
-  // discarded it unless this is the render of a forward turn.
-  const bool usePreparedPage =
-      updatePanel && !pageHasImages && needsTextGrayscale && !needsImageGrayscale && !activeFootnotePreview &&
+  // discarded them all unless this is the render of a turn inside the chapter.
+  const ReaderUtils::PreparedPage* preparedPage = nullptr;
+  if (updatePanel && !pageHasImages && needsTextGrayscale && !needsImageGrayscale && !activeFootnotePreview &&
       !renderer.isDisplayInverted() && pagesUntilFullRefresh > 1 && renderer.combinesGrayscaleBase() && section &&
-      preparedNextPage.holds(currentSpineIndex, section->currentPage) &&
-      preparedNextPage.layoutSignature == section->layoutSignature() && preparedNextPage.fontId == fontId &&
-      preparedNextPage.marginTop == orientedMarginTop && preparedNextPage.marginRight == orientedMarginRight &&
-      preparedNextPage.marginBottom == orientedMarginBottom && preparedNextPage.marginLeft == orientedMarginLeft &&
-      renderer.hasFrameBuffer() && preparedNextPage.bytes == renderer.getBufferSize();
+      renderer.hasFrameBuffer()) {
+    preparedPage = preparedPages.find(currentSpineIndex, section->currentPage);
+    if (preparedPage &&
+        !preparedPage->drawnAs(section->layoutSignature(), fontId, orientedMarginTop, orientedMarginRight,
+                               orientedMarginBottom, orientedMarginLeft, renderer.getBufferSize())) {
+      preparedPage = nullptr;
+    }
+  }
+  const bool usePreparedPage = preparedPage != nullptr;
 #if READER_RENDER_TIMING
   timing.prepared = usePreparedPage;
+  timing.backward = pendingPageWipe == PageWipe::Backward;
 #endif
 #endif
 
@@ -8437,7 +8466,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   if (usePreparedPage) {
     // The prepared frame is the page as composePageBuffer() draws it, less the
     // clipping marks, which are matched against the page being shown.
-    memcpy(renderer.getFrameBuffer(), preparedNextPage.bw.get(), preparedNextPage.bytes);
+    memcpy(renderer.getFrameBuffer(), preparedPage->bw.get(), preparedPage->bytes);
     drawClippingHighlights(*page, fontId, orientedMarginTop, orientedMarginLeft);
   } else {
     composePageBuffer();
@@ -8572,8 +8601,8 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   const bool needsAnyGrayscale = needsTextGrayscale || needsImageGrayscale;
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
   if (usePreparedPage &&
-      ReaderUtils::displayPreparedGrayscale(renderer, pagesUntilFullRefresh, preparedNextPage.lsb.get(),
-                                            preparedNextPage.msb.get(), preparedNextPage.frameAhead))
+      ReaderUtils::displayPreparedGrayscale(renderer, pagesUntilFullRefresh, preparedPage->lsb.get(),
+                                            preparedPage->msb.get(), preparedPage->frameAhead))
     return true;
 #endif
   if (needsAnyGrayscale && !pageHasImages &&
