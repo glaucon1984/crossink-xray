@@ -1038,10 +1038,12 @@ inline bool hasSideButtonChordSetting(const std::vector<SettingInfo>& allSetting
 // Front Buttons for its bezel keys), and their row counts.
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
 inline constexpr size_t PLUS_CONTROLS_SUBMENU_COUNT = 2;
+inline constexpr size_t PLUS_CONTROLS_HAPTIC_ROW_COUNT = 2;
 inline constexpr size_t PLUS_FRONT_BUTTON_ROW_COUNT = 7;
 inline constexpr size_t PLUS_SELECT_BUTTON_ROW_COUNT = 3;
 #else
 inline constexpr size_t PLUS_CONTROLS_SUBMENU_COUNT = 0;
+inline constexpr size_t PLUS_CONTROLS_HAPTIC_ROW_COUNT = 0;
 #endif
 
 // Submenus whose rows are grouped under one section header per button.
@@ -1097,7 +1099,8 @@ inline std::vector<SettingInfo> buildControlsSettingsParentList(const std::vecto
   const bool hasHomeKey = gpio.hasHomeKey();
 
   std::vector<SettingInfo> settings;
-  settings.reserve(3 + SLIDE_SWITCH_SETTINGS_COUNT + PLUS_CONTROLS_SUBMENU_COUNT + (hasHomeKey ? 1u : 0u) +
+  settings.reserve(3 + SLIDE_SWITCH_SETTINGS_COUNT + PLUS_CONTROLS_SUBMENU_COUNT + PLUS_CONTROLS_HAPTIC_ROW_COUNT +
+                   (hasHomeKey ? 1u : 0u) +
                    (hasFrontButtons ? 2u : 0u) + (hasTiltPageTurnSetting ? 1u : 0u) +
                    (hasTiltPageTurnDirectionSetting ? 1u : 0u) + (hasTiltNextPageOnlySetting ? 1u : 0u) +
                    (hasTiltSensitivitySetting ? 1u : 0u) + (hasTapsGestures ? 1u : 0u));
@@ -1118,6 +1121,10 @@ inline std::vector<SettingInfo> buildControlsSettingsParentList(const std::vecto
   if (hasTapsGestures) {
     settings.push_back(SettingInfo::Submenu(StrId::STR_TAPS_AND_GESTURES, SettingAction::ControlsTapsGestures));
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  addSettingByKey(settings, allSettings, "hapticFeedback");
+  addSettingByKey(settings, allSettings, "hapticIntensity");
+#endif
   if (hasTiltPageTurnSetting) addSettingByName(settings, allSettings, StrId::STR_TILT_PAGE_TURN);
   if (hasTiltPageTurnDirectionSetting) addSettingByName(settings, allSettings, StrId::STR_TILT_PAGE_TURN_DIRECTION);
   if (hasTiltSensitivitySetting) addSettingByName(settings, allSettings, StrId::STR_TILT_SENSITIVITY);

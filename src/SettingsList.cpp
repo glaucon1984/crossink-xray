@@ -283,6 +283,12 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
                                  StrId::STR_DOUBLE_PRESS_ACTION));
   add(SettingInfo::Toggle(StrId::STR_ORIENTATION_AWARE, &CrossPointSettings::bezelKeysOrientationAware,
                           "bezelKeysOrientationAware", StrId::STR_CAT_CONTROLS));
+  add(SettingInfo::Enum(StrId::STR_HAPTIC_FEEDBACK, &CrossPointSettings::hapticFeedback,
+                        {StrId::STR_HAPTIC_OFF, StrId::STR_HAPTIC_SCREEN_ONLY, StrId::STR_HAPTIC_SCREEN_KEYS},
+                        "hapticFeedback", StrId::STR_CAT_CONTROLS));
+  add(SettingInfo::Enum(StrId::STR_HAPTIC_INTENSITY, &CrossPointSettings::hapticIntensity,
+                        {StrId::STR_HAPTIC_LOW, StrId::STR_HAPTIC_MEDIUM, StrId::STR_HAPTIC_HIGH}, "hapticIntensity",
+                        StrId::STR_CAT_CONTROLS));
 #endif
   add(buildShortcutSetting(StrId::STR_LONG_PRESS_BACK_ACTION, &CrossPointSettings::longPressBackAction,
                            "longPressBackAction", ShortcutOptionCatalog::LongPress));

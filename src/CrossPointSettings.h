@@ -668,6 +668,13 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // the Up and Down pair. sideButtonOrientationAware does the same for the
   // volume keys, which become the Left and Right pair (MappedInputManager).
   uint8_t bezelKeysOrientationAware = 0;
+  // Vibration when the reader takes a touch on the screen, and also when one
+  // of the bezel's three touch keys is pressed (HapticFeedback). Off until
+  // chosen, as on CrossPoint.
+  enum HAPTIC_FEEDBACK : uint8_t { HAPTIC_OFF = 0, HAPTIC_SCREEN = 1, HAPTIC_SCREEN_AND_FRONT_KEYS = 2 };
+  uint8_t hapticFeedback = HAPTIC_OFF;
+  enum HAPTIC_INTENSITY : uint8_t { HAPTIC_LOW = 0, HAPTIC_MEDIUM = 1, HAPTIC_HIGH = 2 };
+  uint8_t hapticIntensity = HAPTIC_HIGH;
 #endif
   // UI Theme
   uint8_t uiTheme = LYRA;

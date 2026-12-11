@@ -81,6 +81,14 @@ On 2026-12-05 the branch had not moved. Two things were taken from elsewhere:
 - from the FreeInk SDK's pull request 166, its one commit past the revision above (`de79961`): on a page with pictures the two extra grays are lighter, a third and two thirds of the way from black to the paper, because the levels used for text edges left pictures dark;
 - from the vendor's own firmware ([CloudZao/Metalio-E-INK4-Plus](https://github.com/CloudZao/Metalio-E-INK4-Plus), v2.0.86), the shorter wait when the panel supply powers up and the factory's panel voltage, both described below.
 
+On 2026-12-11 the branch was at `be180b69`, eleven commits further, and pins the SDK at `63b438f`. Haptic feedback, which the branch has had from the start, was brought over in this build's own way for eink4plus.20 (see [Haptic feedback](#haptic-feedback)); the motor's driver was already in the SDK revision this build uses. The newer commits were read and none was taken yet:
+
+- **A short black-and-white drive for small changes** (SDK `1415afb`): a change of under a quarter of the screen is drawn in about half the time. The most useful of them, and the largest to bring: both sides have rewritten the display driver, and CrossPoint snaps grays to the nearest tone, which this build's flat gray fills would not survive.
+- **Keys and charger read off the main loop** (SDK `52a2f13`, CrossPoint #4742): CrossPoint measured reads of the I/O expander stalling the loop for 70 to 220 ms. Small to bring; whether this build stalls the same way has not been measured.
+- **The sleep image remembered across power-off** (`d5f6d4d7`, SDK `ae4a997`), so the first frame after wake is driven from what is on the glass. No ghost after wake has been seen on this build.
+- **The panel voltage measured at every start** (`be180b69`, SDK `63b438f`): the same measurement this build tried on 2026-12-05 and dropped, because on this reader it read back the voltage it was set to.
+- A black key flash on the keyboard, gray guards for a touch delay this build does not have, and fewer Home cover reloads, which CrossInk's Library already does its own way.
+
 Not brought over, because CrossInk does these things differently and each needs its own design here:
 
 - **Actions for the side shortcut key.** CrossPoint lets you choose what a tap, a double tap and a long press of BOOT do, anywhere in the interface. That code was not ported. Since 2026-12-05 this build has its own version, made from CrossInk's reader shortcuts: a short, a double and a long press on a book page (see [Keys in a book](#keys-in-a-book)). In menus the key is always Confirm.
@@ -246,10 +254,32 @@ Measured on the one reader with a test build (11 holds, one book, 139 words on t
 
 **Open:** the highlight's frame is the long part. The driver draws it as a clear cycle followed by every pixel from white, of which the 15 phases that draw are 239 ms and comparing the frames 73 ms. A frame of the changed pixels alone would be shorter, and since a finger lifting is only acted on once that frame has ended, the definition would follow sooner too.
 
+## Haptic feedback
+
+The reader has a vibration motor, and CrossPoint's branch uses it. `Settings > Controls > Haptic Feedback` has three choices:
+
+- **Off**, the starting value.
+- **Screen Only**: a short pulse when the reader takes a touch on the screen.
+- **Screen + Front Keys**: the same, and a pulse when one of the bezel's three touch keys goes down: previous page, home, next page. They do not click, so the pulse is their click. The home key gives two pulses when it is held long enough for its long press, and none on a book page where `Home Button > In Reader` has it disabled.
+
+The volume keys, Select and Power click by themselves and never vibrate.
+
+CrossPoint's three choices are Off, On Touch, and On Touch + Page Turn, which adds its two page keys. This build's third choice adds the home key as well, and the names say what vibrates.
+
+`Haptic Intensity` (Low, Medium, High; High to start with) sets both how hard the motor is driven and how long a pulse lasts: 35, 50 and 70 ms, the vendor firmware's three levels.
+
+On the screen, a touch the reader does nothing with stays silent: a tap on an empty part of a menu, or a tap for the page before the first one. One touch gives one pulse. A finger that rests until the reader recognises a hold, such as a word selected in a book, gives two short pulses, also when the touch had already given its single pulse.
+
+**How it differs from CrossPoint.** CrossPoint calls its haptics from each place in its code that accepts a touch. CrossInk has about eighty such places and no shared one, so this build watches for the reaction instead (`src/HapticFeedback.cpp`). `MappedInputManager::update()` reports what each input frame holds, and `ActivityManager` reports every redraw and every change of screen an activity asks for. A reaction in a frame that carries a touch is that touch being taken. A page turn that has to wait for the page still being drawn asks for no redraw yet, so the reader's turn queue reports it too. A reaction while a key is down belongs to the key and gives no pulse. The bezel's touch keys are simpler: `MappedInputManager::update()` sees each of them go down and the pulse follows at once, whatever the key then does. The motor itself is the SDK's `HapticManager`, which CrossPoint uses as well: it plays from a timer, so no pulse holds up input or drawing, and it is switched off before the reader powers down.
+
+**What follows from watching reactions.** A screen that redraws by itself (a download's progress, the clock) while a finger is down can give that touch a pulse it did not earn. A touch that changes nothing on the screen and opens nothing gives none.
+
+**Checked on the one reader**, on 2026-12-11, with two test builds written over USB: the pulses on the screen with the first, and Screen + Front Keys with the second, which is the code of eink4plus.20. **Not gone through one by one:** each case below, and how the three intensities compare. To check: choose Screen Only, tap a menu row (one pulse as the row highlights), tap an empty area (none), turn pages by tap and by swipe (one pulse each, also when turning faster than the screen follows), hold a word in a book (two pulses), press a bezel key (none); then choose Screen + Front Keys, press each bezel key (one pulse as it goes down), hold the home key (two pulses), and press a volume key (none).
+
 ## Known gaps
 
 - Used on one reader only, and not all of it (see "Where it comes from").
-- No BLE page turner and no haptics: CrossInk has neither.
+- No BLE page turner: CrossInk has none. Haptic feedback is there since eink4plus.20 (see [Haptic feedback](#haptic-feedback)).
 - Two-finger gestures need one finger above the other. On the reader this was tried on, the touch controller reported two fingers held side by side, at the same height, as a single touch midway between them, even 3 cm apart. A two-finger swipe up or down with the fingers side by side is therefore taken for a one-finger swipe. The one-finger slides under **Settings > Controls > Taps & Gestures > Edge Gestures** can carry the same actions. The **Two-finger Swipe** page says so under its title on this board.
 - Light sleep is not used; the SDK notes say it corrupts the frame buffers on this chip for now.
 - Going from a book straight to the File Browser uses a fast refresh, which can leave a faint trace of the page. Home and the Library open with a clean frame since 2026-12-05.

@@ -48,6 +48,7 @@
 #include "CrossPointState.h"
 #include "DictionaryWordSelectActivity.h"
 #include "EpubGrayscale.h"
+#include "HapticFeedback.h"
 #include "EpubReaderBookmarkListActivity.h"
 #include "EpubReaderChapterSelectionActivity.h"
 #include "EpubReaderClippingListActivity.h"
@@ -6694,11 +6695,14 @@ void EpubReaderActivity::requestManualPageTurn(const bool isForwardTurn, const c
   if (pendingManualPageTurns.dispatchedDirectionOpposes(isForwardTurn)) {
     // The previous turn has already changed the page but is still rendering.
     // Queue the reversal so it executes once the render lock is released.
+    HapticFeedback::onUiReaction();
     pendingManualPageTurns.queueReversalOfDispatched(request);
     queuedTurnRendering.cancelDeferred();
     return;
   }
   const auto enqueueManualTurn = [this, request]() {
+    // A turn kept for later asks for no redraw now; the touch is taken all the same.
+    HapticFeedback::onUiReaction();
     if (pendingManualPageTurns.enqueue(request) == ManualPageTurnQueue::EnqueueResult::Cancelled) {
       // A reversal needs a redraw only if the render task already committed to
       // deferring quality work for the page that has now become final again.

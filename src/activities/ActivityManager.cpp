@@ -30,6 +30,7 @@
 #include "CrossPointState.h"
 #include "FilenameFontSystem.h"
 #include "GlobalActions.h"
+#include "HapticFeedback.h"
 #include "OpdsServerStore.h"
 #include "RecentBooksStore.h"
 #include "ReleaseNotes.h"
@@ -966,6 +967,7 @@ void ActivityManager::enterCurrentActivity() {
 }
 
 void ActivityManager::replaceActivity(std::unique_ptr<Activity>&& newActivity) {
+  HapticFeedback::onUiReaction();
   // Note: no lock here, this is usually called by loop() and we may run into deadlock
   if (currentActivity) {
     TouchRegistry::getInstance().clear();
@@ -1265,6 +1267,7 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, HalDisplay::RefreshMo
 void ActivityManager::goToCrashReport() { replaceActivity(std::make_unique<CrashActivity>(renderer, mappedInput)); }
 
 void ActivityManager::pushActivity(std::unique_ptr<Activity>&& activity) {
+  HapticFeedback::onUiReaction();
   if (pendingActivity) {
     // Should never happen in practice
     LOG_ERR("ACT", "pendingActivity while pushActivity is not expected");
@@ -1283,6 +1286,7 @@ void ActivityManager::replaceAfterReturn(std::unique_ptr<Activity>&& activity) {
 }
 
 void ActivityManager::popActivity() {
+  HapticFeedback::onUiReaction();
   if (pendingActivity) {
     // Should never happen in practice
     LOG_ERR("ACT", "pendingActivity while popActivity is not expected");
@@ -1504,6 +1508,7 @@ ScreenshotInfo ActivityManager::getScreenshotInfo() const {
 }
 
 void ActivityManager::requestUpdate(bool immediate) {
+  HapticFeedback::onUiReaction();
   if (immediate) {
     if (renderTaskHandle) {
       xTaskNotify(renderTaskHandle, 1, eIncrement);
@@ -1515,6 +1520,7 @@ void ActivityManager::requestUpdate(bool immediate) {
   }
 }
 RequestUpdateResult ActivityManager::requestUpdateAndWait() {
+  HapticFeedback::onUiReaction();
   if (!renderTaskHandle) {
     return RequestUpdateResult::Rejected;
   }

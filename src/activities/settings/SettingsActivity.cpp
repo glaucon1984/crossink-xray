@@ -401,7 +401,7 @@ void SettingsActivity::rebuildSettingsLists() {
 
   // Front Buttons and Menu Navigation are both absent from touch-device menus.
   const size_t expectedControlsCount = controlsParentBaseCount + SLIDE_SWITCH_SETTINGS_COUNT +
-                                       PLUS_CONTROLS_SUBMENU_COUNT +
+                                       PLUS_CONTROLS_SUBMENU_COUNT + PLUS_CONTROLS_HAPTIC_ROW_COUNT +
                                        // cppcheck-suppress knownConditionTrueFalse
                                        (hasFrontButtons ? 2u : 0u) + (gpio.hasHomeKey() ? 1u : 0u) +
                                        (hasSettingByName(allSettings, StrId::STR_TILT_PAGE_TURN) ? 1u : 0u) +

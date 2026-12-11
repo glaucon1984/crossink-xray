@@ -11,6 +11,7 @@
 #include "CrossPointSettings.h"
 #include "DeviceCapabilities.h"
 #include "GlobalActions.h"
+#include "HapticFeedback.h"
 #if CROSSINK_APP_CAP_TOUCH
 #include <CrossInkHalFrontlight.h>
 
@@ -223,6 +224,33 @@ void MappedInputManager::update() const {
     const auto bit = static_cast<uint8_t>(1u << button);
     bezelPageKeys = static_cast<uint8_t>((bezelPageKeys & ~bit) | (bezelHeld & bit));
   }
+#if CROSSINK_APP_CAP_HAPTICS
+  // What this frame holds, for the vibration that answers a touch.
+  HapticFeedback::InputFrame frame;
+  for (const auto button : {HalGPIO::BTN_UP, HalGPIO::BTN_DOWN}) {
+    if (gpio.wasPressed(button) && (bezelHeld & (1u << button))) frame.frontKeyPressed = true;
+  }
+  // The home key between them, unless it is switched off on a book page.
+  if (gpio.hasHomeKey() && !isHomeButtonLockedInReader()) {
+    if (gpio.wasHomeKeyPressed()) frame.frontKeyPressed = true;
+    if (gpio.wasHomeKeyLongPressed()) frame.frontKeyHeld = true;
+  }
+  frame.keyBusy = gpio.wasAnyPressed() || gpio.wasAnyReleased();
+  for (const auto button : {HalGPIO::BTN_BACK, HalGPIO::BTN_CONFIRM, HalGPIO::BTN_LEFT, HalGPIO::BTN_RIGHT,
+                            HalGPIO::BTN_UP, HalGPIO::BTN_DOWN, HalGPIO::BTN_POWER}) {
+    if (gpio.isPressed(button)) frame.keyBusy = true;
+  }
+  if (touchInputEnabled()) {
+    float nx = 0.0f;
+    float ny = 0.0f;
+    unsigned long heldMs = 0;
+    frame.touchDown = gpio.wasTouchDown(nx, ny);
+    frame.touchReleased = gpio.wasTouchReleased();
+    frame.touchHeld = gpio.isTouchHeldAt(nx, ny);
+    if (gpio.isTouchTapCandidate(nx, ny, heldMs)) frame.restingMs = heldMs;
+  }
+  HapticFeedback::onInputFrame(frame);
+#endif
 }
 
 bool MappedInputManager::upDownPressIsBezelKey(const Button button) const {
