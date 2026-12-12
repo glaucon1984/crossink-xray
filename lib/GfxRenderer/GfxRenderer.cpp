@@ -1123,14 +1123,22 @@ void GfxRenderer::grayFill(const int phyX0, const int phyY0, const int phyX1, co
 // pixels in that last half-step, which the spans left alone, get part ink.
 void GfxRenderer::grayArcEdge(const int radius, const int innerRadius, const int cx, const int cy, const int xDir,
                               const int yDir, const int ink) const {
+  // The pixels that get part ink sit in thin rings, (radius, radius+1) and for
+  // strokes (innerRadius-1, innerRadius), so the squared distance is tested
+  // first and only ring pixels pay the sqrtf (CrossPoint #4742: about 3 ms per
+  // key press with every key's corners redrawn).
+  const int radiusSq = radius * radius;
+  const int outerSq = (radius + 1) * (radius + 1);
   for (int dy = 0; dy <= radius; ++dy) {
     for (int dx = 0; dx <= radius; ++dx) {
-      const float d = sqrtf(static_cast<float>(dx * dx + dy * dy));
+      const int distSq = dx * dx + dy * dy;
       int coverage = 0;
-      if (d > radius) {
-        coverage = static_cast<int>((radius + 1 - d) * 256);
-      } else if (innerRadius > 0 && d < innerRadius) {
-        coverage = static_cast<int>((d - innerRadius + 1) * 256);
+      if (distSq > radiusSq) {
+        if (distSq >= outerSq) continue;
+        coverage = static_cast<int>((radius + 1 - sqrtf(static_cast<float>(distSq))) * 256);
+      } else if (innerRadius > 0 && distSq < innerRadius * innerRadius) {
+        if (distSq <= (innerRadius - 1) * (innerRadius - 1)) continue;
+        coverage = static_cast<int>((sqrtf(static_cast<float>(distSq)) - innerRadius + 1) * 256);
       }
       if (coverage > 0) grayBlend(cx + xDir * dx, cy + yDir * dy, ink, coverage);
     }
@@ -2819,6 +2827,27 @@ void GfxRenderer::drawMask(const uint8_t* bits, const int srcWidth, const int sr
     return (((bits[row * rowBytes + (col >> 3)] >> (7 - (col & 7))) & 1) == 0) == inkIsZero;
   };
   const bool exact = width == srcWidth && height == srcHeight;
+  if (exact && !textBounds_) {
+    // At native size every ink pixel is solid, which is what fillRect writes:
+    // one fillRect per run of ink gives the same framebuffer bits and the same
+    // gray records with far fewer calls (CrossPoint #4742). A fill also counts
+    // toward the text bounds being measured, which a pixel does not, so a mask
+    // drawn during such a measurement keeps the pixel path.
+    for (int row = 0; row < height; ++row) {
+      int col = 0;
+      while (col < width) {
+        if (!inkAt(col, row)) {
+          ++col;
+          continue;
+        }
+        int runEnd = col;
+        while (runEnd + 1 < width && inkAt(runEnd + 1, row)) ++runEnd;
+        fillRect(x + col, y + row, runEnd - col + 1, 1, black);
+        col = runEnd + 1;
+      }
+    }
+    return;
+  }
   for (int row = 0; row < height; ++row) {
     for (int col = 0; col < width; ++col) {
       const int coverage =

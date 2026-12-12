@@ -9,6 +9,7 @@
 #include <esp_sleep.h>
 
 #include <algorithm>
+#include <atomic>
 
 #include "InputWake.h"
 
@@ -143,6 +144,45 @@ bool detectX3DisplayIsUc8279() {
 
 }  // namespace
 
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+namespace {
+// The Plus has no USB-detect pin; its charger says over I2C whether power is
+// plugged in. That bus is shared with the panel's supply chip and the touch
+// controller, and a transfer can be held up for a long time while a frame is
+// drawn. Asked from the main loop, the read held up input with it, so a task
+// asks every 500 ms and isUsbConnected() reads its answer (CrossPoint #4742).
+constexpr uint32_t PLUS_USB_POLL_MS = 500;
+std::atomic<bool> plusUsbPollStop{false};
+std::atomic<bool> plusUsbPollRunning{false};
+std::atomic<bool> plusUsbPolledValid{false};
+std::atomic<bool> plusUsbPolledConnected{false};
+
+bool readPlusUsbFromCharger() {
+  static const BatteryMonitor battery;
+  bool known = false;
+  const bool present = battery.isExternalPowerPresent(&known);
+  return known ? present : battery.isCharging();
+}
+
+void plusUsbPollTask(void*) {
+  uint32_t polledAt = 0;
+  bool polled = false;
+  while (!plusUsbPollStop.load()) {
+    const uint32_t now = millis();
+    if (!polled || now - polledAt >= PLUS_USB_POLL_MS) {
+      polledAt = now;
+      polled = true;
+      plusUsbPolledConnected = readPlusUsbFromCharger();
+      plusUsbPolledValid = true;
+    }
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+  plusUsbPollRunning = false;
+  vTaskDelete(nullptr);
+}
+}  // namespace
+#endif
+
 void HalGPIO::begin() {
 #if FREEINK_DEVICE_X4 || FREEINK_DEVICE_X3
 #ifdef FORCE_DEVICE_X3
@@ -177,6 +217,19 @@ void HalGPIO::begin() {
 #if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS
   if (!inputMgr.beginBufferedTouch()) LOG_ERR("GPIO", "Touch sampler unavailable; using main-loop polling");
 #endif
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (BoardConfig::isMetalioEInk4Plus() && !plusUsbPollRunning.load()) {
+    plusUsbPollStop = false;
+    plusUsbPollRunning = true;
+    // One charger read every 500 ms. CrossPoint measured a peak of 1.1 KB of
+    // stack for it on this chip and about 1.5 KB when the read falls back to
+    // the gauge.
+    if (xTaskCreate(plusUsbPollTask, "usb_poll", 2048, nullptr, 2, nullptr) != pdPASS) {
+      plusUsbPollRunning = false;
+      LOG_ERR("GPIO", "USB poller unavailable; using main-loop reads");
+    }
+  }
+#endif
   InputWake::begin();
 }
 
@@ -194,10 +247,10 @@ bool HalGPIO::rawInputActive() {
   if (inputMgr.isPowerButtonPhysicallyPressed()) return true;
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
   // The Plus's volume keys are inputs of the expander the power key is on. The
-  // check above has just read it and the read is kept for 20 ms, so asking
-  // again costs no bus transfer. Without this an idle reader noticed a volume
+  // touch sampler task reads it every 20 ms and this asks for its copy, so no
+  // bus transfer happens here. Without this an idle reader noticed a volume
   // key only when its 50 ms wait ran out.
-  if (BoardConfig::isMetalioEInk4Plus() && freeink::metalioplus::readPressedKeys() != 0) return true;
+  if (inputMgr.plusExpanderKeys() != 0) return true;
 #endif
   if (inputMgr.touchContactPending()) return true;
   // XteinkAdcLadder profiles hold ladder button numbers in these fields, not GPIOs.
@@ -255,7 +308,15 @@ bool HalGPIO::hasPendingButtonInput() const {
   return InputWake::hasPendingButtons() || inputMgr.isDebouncePending();
 }
 
-bool HalGPIO::prepareForDeepSleep() { return inputMgr.prepareForDeepSleep(); }
+bool HalGPIO::prepareForDeepSleep() {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (plusUsbPollRunning.load()) {
+    plusUsbPollStop = true;
+    while (plusUsbPollRunning.load()) vTaskDelay(pdMS_TO_TICKS(1));
+  }
+#endif
+  return inputMgr.prepareForDeepSleep();
+}
 
 bool HalGPIO::hasToggleSwitch() const { return inputMgr.hasToggleSwitch(); }
 
@@ -522,16 +583,16 @@ bool HalGPIO::isUsbConnected() const {
   if (BoardConfig::isMetalioEInk4Plus()) {
     // No USB-detect pin and no S3 SOF counter on the S31: the CX25601N charger
     // reports its input rail (CrossPoint reads it the same way), with charging
-    // state as the fallback. Rate-limited like the other shared-I2C reads.
-    static const BatteryMonitor battery;
+    // state as the fallback. The poll task asks it; this reads the bus itself
+    // only before the task's first answer or when the task could not start,
+    // rate-limited like the other shared-I2C reads.
+    if (plusUsbPolledValid.load()) return plusUsbPolledConnected.load();
     static bool sampled = false;
     static bool powerPresent = false;
     static unsigned long lastSampleMs = 0;
     const unsigned long now = millis();
     if (!sampled || now - lastSampleMs >= 500) {
-      bool known = false;
-      powerPresent = battery.isExternalPowerPresent(&known);
-      if (!known) powerPresent = battery.isCharging();
+      powerPresent = readPlusUsbFromCharger();
       lastSampleMs = now;
       sampled = true;
     }

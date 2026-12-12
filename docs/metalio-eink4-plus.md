@@ -81,13 +81,18 @@ On 2026-12-05 the branch had not moved. Two things were taken from elsewhere:
 - from the FreeInk SDK's pull request 166, its one commit past the revision above (`de79961`): on a page with pictures the two extra grays are lighter, a third and two thirds of the way from black to the paper, because the levels used for text edges left pictures dark;
 - from the vendor's own firmware ([CloudZao/Metalio-E-INK4-Plus](https://github.com/CloudZao/Metalio-E-INK4-Plus), v2.0.86), the shorter wait when the panel supply powers up and the factory's panel voltage, both described below.
 
-On 2026-12-11 the branch was at `be180b69`, eleven commits further, and pins the SDK at `63b438f`. Haptic feedback, which the branch has had from the start, was brought over in this build's own way for eink4plus.20 (see [Haptic feedback](#haptic-feedback)); the motor's driver was already in the SDK revision this build uses. The newer commits were read and none was taken yet:
+On 2026-12-11 the branch was at `be180b69`, eleven commits further, and pins the SDK at `63b438f`. Haptic feedback, which the branch has had from the start, was brought over in this build's own way for eink4plus.20 (see [Haptic feedback](#haptic-feedback)); the motor's driver was already in the SDK revision this build uses. The newer commits were read. Taken, for eink4plus.21:
 
-- **A short black-and-white drive for small changes** (SDK `1415afb`): a change of under a quarter of the screen is drawn in about half the time. The most useful of them, and the largest to bring: both sides have rewritten the display driver, and CrossPoint snaps grays to the nearest tone, which this build's flat gray fills would not survive.
-- **Keys and charger read off the main loop** (SDK `52a2f13`, CrossPoint #4742): CrossPoint measured reads of the I/O expander stalling the loop for 70 to 220 ms. Small to bring; whether this build stalls the same way has not been measured.
-- **The sleep image remembered across power-off** (`d5f6d4d7`, SDK `ae4a997`), so the first frame after wake is driven from what is on the glass. No ghost after wake has been seen on this build.
+- **A short black-and-white drive for small changes** (SDK `1415afb`), on black-and-white frames only: see [Small changes in black and white](#small-changes-in-black-and-white).
+- **Keys and charger read off the main loop** (SDK `52a2f13`, CrossPoint #4742): see [Keys and charger off the main loop](#keys-and-charger-off-the-main-loop).
+- **Two small speed-ups in the renderer** (CrossPoint #4742): rounded corners take a square root only for the pixels on their edge, and an icon drawn at its own size is drawn in runs. CrossPoint measured about 3 ms per keyboard frame for the first. An icon drawn while text bounds are being measured keeps the old path, so nothing changes for the other boards.
+
+Not taken:
+
+- **The short drive on the gray interface, and the black key flash on the keyboard** (SDK `2bbabe1`) that depends on it: the short table would turn this build's flat grays black or white.
+- **The sleep image remembered across power-off** (`d5f6d4d7`, SDK `ae4a997`), so that the first frame after wake is driven from what is on the glass. Without a saved frame it makes the first frame two passes over the panel, about twice the 0.7 s it takes now. With one it writes to the SD card at every sleep and collides with CrossInk taking a saved frame for Quick Resume. No ghost after wake has been seen on this build.
 - **The panel voltage measured at every start** (`be180b69`, SDK `63b438f`): the same measurement this build tried on 2026-12-05 and dropped, because on this reader it read back the voltage it was set to.
-- A black key flash on the keyboard, gray guards for a touch delay this build does not have, and fewer Home cover reloads, which CrossInk's Library already does its own way.
+- Gray guards for a touch delay this build does not have, and fewer Home cover reloads, which CrossInk's Library already does its own way.
 
 Not brought over, because CrossInk does these things differently and each needs its own design here:
 
@@ -221,6 +226,29 @@ It costs two more sets of buffers, about 0.6 MB of PSRAM, taken over the first t
 
 The same rule decides what may be used: any render that is not a turn inside the chapter discards all three sets. The code is in CrossInk only (`PreparedPages` in `src/activities/reader/PreparedPage.h`); the SDK and the display driver are unchanged.
 
+## Small changes in black and white
+
+The screens opened from a book are black and white: the reader menu, the chapter list, bookmarks, footnotes, the percent picker and the selection of text to clip. Moving the cursor in one of them changes a sliver of the screen, and until eink4plus.20 that sliver was drawn with a pass over the whole panel, the same one a page turn gets.
+
+A fast black-and-white frame that changes at most a quarter of the panel's 8-pixel groups is now driven on the changed pixels alone, with the display driver's short table: 7 phases toward black or 8 toward white, where the trimmed table has 29. This is the FreeInk SDK's "DU path for small changes" (`1415afb`), which CrossPoint's branch gained after this port last followed it, and the table was already in this build's display driver. The serial log names such a frame `DU frame` with `waveform=short`.
+
+- **Measured** on the one reader with a test build (2026-12-11): 10 such frames took 223 to 253 ms. The ordinary fast frames without a sweep in the same session took 513 to 579 ms (4 frames).
+- **Where it does not apply.**
+  - A frame that asked for the page-turn sweep keeps it, so a page turn looks as before. With Page Turn Animation off, a turn between two pages that differ little (the end of a chapter) can take the short drive.
+  - A larger change keeps the whole-panel pass: CrossPoint found that this drive leaves ghosts there.
+  - **The gray interface outside books never takes it** (Home, the Library, Settings, the word selection of Look Up, definitions and X-Ray cards). The short table knows black and white only and would turn a gray into the nearer of the two. CrossPoint accepts that for its gray edges; this build's selection highlights, progress bars and covers are flat grays. A cursor move there still takes about 530 ms.
+- **In the code.** `FREEINK_EPDIY_SMALL_CHANGE_DIVISOR=4` in the board's environment in `platformio.ini`; without it the SDK behaves as before. `EpdiyDriver::display()` chooses the drive and `drawFront()` runs it as EPDiy's `MODE_DU` over the difference from the last frame. A frame drawn this way counts as a built-in table's frame, so the gray screen that follows starts with its clear cycle, as after any book page.
+- **Checked** by eye on that reader: moving through the reader menu with the volume keys felt quick, and words highlighted after a hold looked right. All ten frames of the log followed a hold on a word; which screen drew them was not noted, and the word selection of Look Up is not one of them (it is gray). Not tried: the chapter list, bookmarks and footnotes with keys, a page turn with the animation off, and looking closely for traces where the cursor was.
+
+## Keys and charger off the main loop
+
+The volume keys and the power key are inputs of the I/O expander, and whether USB power is present is asked of the charger; both are I2C reads on the bus the panel's supply chip and the touch controller share. This build read them from the main loop. CrossPoint measured single reads of the expander stalling for 70 to 220 ms on this board and swallowing fast taps, and moved both reads off the loop (SDK `52a2f13`, CrossPoint #4742). From eink4plus.21 this build does the same:
+
+- The SDK's touch sampler task reads the keys every 20 ms into a copy the main loop reads (`InputManager::plusExpanderKeys()`). CrossPoint reads every 50 ms; 20 ms is how fresh a direct read was here, and a key that turns the page as it goes down should not start later than before.
+- A small task (`usb_poll` in `lib/hal/HalGPIO.cpp`) asks the charger every 500 ms; `isUsbConnected()` reads its answer. It is stopped before the reader powers down.
+- **Measured:** a test build logged every key read the bus held for 20 ms or longer (`FREEINK_METALIOPLUS_KEY_POLL_TIMING=1`). In about four minutes, one of them of page turns and menus, there was none. So the stalls did not show on this reader in that session, and no gain is claimed; the reads are simply no longer the main loop's.
+- **Checked** on that reader: page turns with the volume and front keys, and the battery icon following the cable in and out.
+
 ## Hyphenation and language downloads
 
 `Settings > Reader > Page Layout > Hyphenation Packs` and `Settings > System > Device > Download Languages` said "Downloads unavailable" up to eink4plus.15. CrossInk gives its official builds the address of its own storage at build time and leaves it empty in any other build. From eink4plus.16 on this board's environment sets `ASSET_DOWNLOAD_BASE_URL` in `platformio.ini` to the [`assets`](https://github.com/glaucon1984/crossink-xray/tree/assets) branch of this repository, read through `raw.githubusercontent.com`.
@@ -252,7 +280,7 @@ When the hold completes the reader tells the display driver that a frame follows
 
 Measured on the one reader with a test build (11 holds, one book, 139 words on the page), from the hold completing to the highlight being complete: 804 ms. Reading this page and the next from the card 41 ms, the book's settings file 3 ms, measuring the words 71 ms, the frame 644 ms. The supply had been up about 120 ms when the frame needed it, so the frame did not wait for it. With a 0.3 s hold that is about 1.1 s from the finger touching the glass; with CrossInk's second, and the supply's 37 ms on top, it was about 1.85 s (worked out from these parts, not measured).
 
-**Open:** the highlight's frame is the long part. The driver draws it as a clear cycle followed by every pixel from white, of which the 15 phases that draw are 239 ms and comparing the frames 73 ms. A frame of the changed pixels alone would be shorter, and since a finger lifting is only acted on once that frame has ended, the definition would follow sooner too.
+**Open:** the highlight's frame is the long part. This screen is part of the gray interface, so the short drive of eink4plus.21 does not apply to it (see [Small changes in black and white](#small-changes-in-black-and-white)). The driver draws it as a clear cycle followed by every pixel from white, of which the 15 phases that draw are 239 ms and comparing the frames 73 ms. A frame of the changed pixels alone would be shorter, and since a finger lifting is only acted on once that frame has ended, the definition would follow sooner too.
 
 ## Haptic feedback
 
