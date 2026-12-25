@@ -773,9 +773,11 @@ class EpubReaderActivity final : public Activity {
   void setAutoPageTurnIntervalSeconds(uint16_t seconds);
   uint16_t getAutoPageTurnIntervalSeconds() const;
 
+  // lastBuiltChapter, when given, receives the last chapter this call built (-1 for none), also
+  // when it returns false: the caller can tell a book that stopped further on from one that did not.
   static bool prepareBookWhileCharging(const std::string& path, GfxRenderer& renderer,
                                        const SectionBuildOptions& options, bool (*beginWork)(void*) = nullptr,
-                                       void* workContext = nullptr);
+                                       void* workContext = nullptr, int* lastBuiltChapter = nullptr);
 
   // Renders the last saved page to the frame buffer without flushing to display.
   // Used by SleepActivity to prepare the background for the overlay sleep mode.

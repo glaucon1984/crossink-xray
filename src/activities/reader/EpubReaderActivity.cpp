@@ -10280,16 +10280,29 @@ class SleepBookLayout {
 
 bool EpubReaderActivity::prepareBookWhileCharging(const std::string& path, GfxRenderer& renderer,
                                                   const SectionBuildOptions& options, bool (*beginWork)(void*),
-                                                  void* workContext) {
-  if (options.isCancellationRequested() || !MemoryBudget::hasHeapForOptionalEpubRebuild("CHG", "open book", 0))
+                                                  void* workContext, int* lastBuiltChapter) {
+  if (lastBuiltChapter) *lastBuiltChapter = -1;
+  // The caller only learns "false". Say which book stopped where, why, and with
+  // how much internal memory at that moment; a cancelled scan is not a refusal.
+  const auto refused = [&](const char* why, const int spine = -1) {
+    if (!options.isCancellationRequested()) {
+      const auto heap = MemoryBudget::snapshot();
+      LOG_INF("CHG", "Refused %s at chapter %d (%s): internal free=%u max=%u", path.c_str(), spine, why,
+              heap.freeHeap, heap.maxAllocHeap);
+    }
     return false;
+  };
+  if (options.isCancellationRequested()) return false;
+  if (!MemoryBudget::hasHeapForOptionalEpubRebuild("CHG", "open book", 0))
+    return refused("memory limit to open a book");
   auto epub = makeUniqueNoThrow<Epub>(path, "/.crosspoint");
   if (!epub) {
     LOG_ERR("CHG", "Cannot allocate book");
     return false;
   }
   uint64_t fingerprint;
-  if (!ZipFile(path).directoryFingerprint(fingerprint, options.shouldCancel, options.cancelContext)) return false;
+  if (!ZipFile(path).directoryFingerprint(fingerprint, options.shouldCancel, options.cancelContext))
+    return refused("cannot read the book file");
   const auto cachePath = epub->getCachePath();
   const auto stamp = cachePath + "/charging-source-v1";
   auto file = Storage.open(stamp.c_str());
@@ -10298,10 +10311,10 @@ bool EpubReaderActivity::prepareBookWhileCharging(const std::string& path, GfxRe
   if (file) {
     const bool sized = file.size() == sizeof(previous);
     const bool read = !sized || file.read(&previous, sizeof(previous)) == sizeof(previous);
-    if (!file.close() || !read) return false;
+    if (!file.close() || !read) return refused("cannot read the source stamp");
     identified = sized;
   } else if (Storage.exists(stamp.c_str())) {
-    return false;
+    return refused("cannot open the source stamp");
   }
   const bool sameSource = identified && previous == fingerprint;
   const auto renderSpec = [&] {
@@ -10324,20 +10337,21 @@ bool EpubReaderActivity::prepareBookWhileCharging(const std::string& path, GfxRe
   }
   epub.reset();
   renderer.setOrientation(originalOrientation);
-  if (options.isCancellationRequested() || (beginWork && !beginWork(workContext))) return false;
+  if (options.isCancellationRequested()) return false;
+  if (beginWork && !beginWork(workContext)) return refused("the scan cannot start more work");
   if (!sameSource) {
     // Also recovers an interrupted preservation transaction when the cache directory is absent.
-    if (!clearBookCachePreservingUserState(path, identified)) return false;
+    if (!clearBookCachePreservingUserState(path, identified)) return refused("cannot clear the old cache");
     if (!Storage.ensureDirectoryExists(cachePath.c_str()) || !Storage.openFileForWrite("CHG", stamp, file))
-      return false;
+      return refused("cannot write the source stamp");
     const bool written = file.write(&fingerprint, sizeof(fingerprint)) == sizeof(fingerprint) && file.sync();
-    if (!file.close() || !written) return false;
+    if (!file.close() || !written) return refused("cannot write the source stamp");
   }
   epub = makeUniqueNoThrow<Epub>(path, "/.crosspoint");
-  if (!epub) return false;
+  if (!epub) return refused("cannot allocate the book");
   epub->setCancellation(&options);
   SleepBookLayout bookLayout;
-  if (!bookLayout.load(*epub, renderer, options, false, true)) return false;
+  if (!bookLayout.load(*epub, renderer, options, false, true)) return refused("cannot load the book");
   // Finish an admitted image parse step before publishing any of its pages.
   epub->setCancellation(nullptr);
   const auto spec = renderSpec();
@@ -10346,6 +10360,7 @@ bool EpubReaderActivity::prepareBookWhileCharging(const std::string& path, GfxRe
   bool checkedImages = false;
   uint32_t faces = 0;
   bool canSaveReceipt = true;
+  bool builtAny = false;
   for (int spine = 0; spine < spineCount; ++spine) {
     if (options.isCancellationRequested()) return false;
     auto chapter = makeUniqueNoThrow<Section>(*epub, spine, renderer, sectionCacheSuffixForRenderMode(mode));
@@ -10359,13 +10374,17 @@ bool EpubReaderActivity::prepareBookWhileCharging(const std::string& path, GfxRe
       continue;
     }
     // loadSectionFile closes its handle before returning, including for partials.
-    if (!MemoryBudget::hasHeapForOptionalEpubRebuild("CHG", "prepare chapter", spine)) return false;
+    if (!MemoryBudget::hasHeapForOptionalEpubRebuild("CHG", "prepare chapter", spine))
+      return refused("memory limit to prepare a chapter", spine);
     GfxRenderer::FrameBufferLoan loan(renderer);
     if (!checkedImages) {
       epub->ensureOptimizerImageIndex();
       checkedImages = true;
     }
-    if (!chapter->startBuild(spec, options)) return false;
+    if (!chapter->startBuild(spec, options))
+      return refused(chapter->lastBuildLayoutAbortedForLowMemory() ? "chapter build could not start, low memory"
+                                                                   : "chapter build could not start",
+                     spine);
     while (!chapter->isBuildComplete()) {
       if (options.onBuildCheckpoint) options.onBuildCheckpoint();
       if (options.isCancellationRequested()) {
@@ -10373,9 +10392,28 @@ bool EpubReaderActivity::prepareBookWhileCharging(const std::string& path, GfxRe
         chapter->suspendBuild(layoutMismatch);
         return false;
       }
-      if (!chapter->buildSomeMore(0, /*singleParseStep=*/true)) return false;
+      if (!chapter->buildSomeMore(0, /*singleParseStep=*/true))
+        return refused(chapter->lastBuildLayoutAbortedForLowMemory() ? "chapter build failed, low memory"
+                                                                     : "chapter build failed",
+                       spine);
+    }
+    if (chapter->lastBuildImagesWereSuppressed()) {
+      // A picture did not fit in memory, and the chapter was written without it and
+      // without the pictures after it. Kept, that gap would stay until the cache is
+      // cleared, so the chapter is removed again. After other chapters, closing the
+      // book gives memory back and the caller tries once more. As the first chapter
+      // of a pass the memory is as free as it gets: leave this one to the reader and
+      // go on, with no receipt, so the book is not taken for fully prepared.
+      const bool removed = chapter->clearCache();
+      if (!removed) LOG_ERR("CHG", "Cannot remove chapter %d written without a picture", spine);
+      if (builtAny) return refused("a picture did not fit in memory", spine);
+      LOG_INF("CHG", "Left chapter %d of %s to the reader: a picture did not fit in memory", spine, path.c_str());
+      canSaveReceipt = false;
+      continue;
     }
     canSaveReceipt &= chapter->collectPreparedFaces(faces);
+    builtAny = true;
+    if (lastBuiltChapter) *lastBuiltChapter = spine;
     LOG_INF("CHG", "Prepared chapter %d of %s", spine, path.c_str());
   }
   if (canSaveReceipt) prepared_epub_layout::save(*epub, renderer, spec, spineCount, faces, options);

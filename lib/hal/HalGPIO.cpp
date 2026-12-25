@@ -157,23 +157,44 @@ std::atomic<bool> plusUsbPollRunning{false};
 std::atomic<bool> plusUsbPolledValid{false};
 std::atomic<bool> plusUsbPolledConnected{false};
 
-bool readPlusUsbFromCharger() {
+// A read of the charger that fails says nothing about the cable. Its stand-in,
+// "is the battery charging", is false for a full battery, so one failed read with
+// the cable in used to count as the cable pulled out. The poll task therefore
+// keeps its last answer through this many failed reads in a row (3 s) before it
+// takes the stand-in.
+constexpr uint8_t PLUS_USB_MAX_FAILED_READS = 6;
+
+const BatteryMonitor& plusCharger() {
   static const BatteryMonitor battery;
+  return battery;
+}
+
+bool readPlusUsbFromCharger() {
   bool known = false;
-  const bool present = battery.isExternalPowerPresent(&known);
-  return known ? present : battery.isCharging();
+  const bool present = plusCharger().isExternalPowerPresent(&known);
+  return known ? present : plusCharger().isCharging();
 }
 
 void plusUsbPollTask(void*) {
   uint32_t polledAt = 0;
   bool polled = false;
+  uint8_t failedReads = 0;
   while (!plusUsbPollStop.load()) {
     const uint32_t now = millis();
     if (!polled || now - polledAt >= PLUS_USB_POLL_MS) {
       polledAt = now;
       polled = true;
-      plusUsbPolledConnected = readPlusUsbFromCharger();
-      plusUsbPolledValid = true;
+      bool known = false;
+      const bool present = plusCharger().isExternalPowerPresent(&known);
+      if (known) {
+        failedReads = 0;
+        plusUsbPolledConnected = present;
+        plusUsbPolledValid = true;
+      } else if (!plusUsbPolledValid.load() || ++failedReads > PLUS_USB_MAX_FAILED_READS) {
+        failedReads = PLUS_USB_MAX_FAILED_READS;
+        plusUsbPolledConnected = plusCharger().isCharging();
+        plusUsbPolledValid = true;
+      }
     }
     vTaskDelay(pdMS_TO_TICKS(10));
   }
