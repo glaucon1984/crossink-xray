@@ -46,7 +46,7 @@ No other reader is built or tested here.
 
 ## What else differs from CrossInk
 
-- `feat/xray` takes a display fix for the X4 Pro and X4 Classic before the FreeInk SDK has merged it ([Free-Ink/freeink-sdk#235](https://github.com/Free-Ink/freeink-sdk/pull/235)): text no longer lingers on Home or in menus after leaving a book. For that, the SDK submodule points at [a fork](https://github.com/glaucon1984/freeink-sdk/tree/xray/x4pro-text-aa-residue) that holds the SDK commit CrossInk pins plus that fix.
+- `feat/xray` uses the FreeInk SDK commit that CrossInk 2.1.0 pins, unchanged. The 2.0.0 builds took a display fix for the X4 Pro and X4 Classic ahead of the SDK ([Free-Ink/freeink-sdk#235](https://github.com/Free-Ink/freeink-sdk/pull/235)); the SDK closed it without merging and has since reworked how these displays refresh text, so the 2.1.0 build no longer carries it.
 - **Check for Updates** on the Metalio (`Settings > System`) looks at this repository's releases from eink4plus.15 on, and installs a newer one over Wi-Fi. Builds up to eink4plus.14 look at the official CrossInk releases and find nothing there; they take the first such update from the SD card. On an X4 Pro the check still looks at the official CrossInk releases, and installing one of those replaces this build, and X-Ray with it.
 - **Hyphenation packs and interface languages** are downloaded on the Metalio from this repository's [`assets`](https://github.com/glaucon1984/crossink-xray/tree/assets) branch, from eink4plus.16 on. Earlier Metalio builds and the X4 Pro build say "Downloads unavailable"; packs can still be installed from the SD card there.
 

@@ -24,6 +24,7 @@
 #include "MappedInputManager.h"
 #include "Memory.h"
 #include "PageWordGeometry.h"
+#include "ReaderRefreshScope.h"
 #include "ReaderRuling.h"
 #include "ReaderUtils.h"
 #include "components/UITheme.h"
@@ -676,9 +677,9 @@ bool DictionaryWordSelectActivity::extractWords() {
 
       bool partSucceeded = true;
       const size_t prefixBytes = block->visibleWordText(wordIndex) - wordText;
-      int fullWordWidth =
-          renderer.getTextAdvanceX(wordFontId, wordText + prefixBytes, wordStyle, 0,
-                                   CrossPointSettings::characterSpacingLevel(SETTINGS.characterSpacing));
+      int fullWordWidth = renderer.getTextAdvanceX(wordFontId, wordText + prefixBytes, wordStyle, 0,
+                                                   CrossPointSettings::characterSpacingLevel(SETTINGS.characterSpacing),
+                                                   block->displayForm(wordIndex));
       if (wordIndex + 1 < sourceWordCount && block->wordXpos(wordIndex + 1) > block->wordXpos(wordIndex)) {
         fullWordWidth =
             std::min(fullWordWidth, static_cast<int>(block->wordXpos(wordIndex + 1) - block->wordXpos(wordIndex)));
@@ -780,6 +781,7 @@ bool DictionaryWordSelectActivity::captureClippingRequest() {
   return true;
 }
 
+#if CROSSINK_APP_CAP_TOUCH
 bool DictionaryWordSelectActivity::selectFirstWordForTouchDrag() {
   const auto* first = navigator.getWordAt(0);
   if (!first) return false;
@@ -794,11 +796,7 @@ void DictionaryWordSelectActivity::finishTouchLookupOnCurrentPage(const std::str
                                                                   const DictionaryClippingRequest& request) {
   pendingClippingRequest_ = request;
   hasPendingClippingRequest_ = true;
-#if CROSSINK_APP_CAP_TOUCH
   showTouchSelectionActions(phrase, wordCount);
-#else
-  controller.lookupOrPopup(phrase, wordCount);
-#endif
 }
 
 bool DictionaryWordSelectActivity::continueTouchSelectionOnNextPage() {
@@ -872,14 +870,12 @@ bool DictionaryWordSelectActivity::continueTouchSelectionOnNextPage() {
     crossPageLookupWordCount_ = prefixWordCount;
     crossPageMergedFirstWord_ = std::move(mergedFirstWord);
     crossPageFirstWordWasMerged_ = firstWordWasMerged;
-#if CROSSINK_APP_CAP_TOUCH
     // The finger is still at the old page's bottom. Keep the new first-word
     // endpoint until it moves again, instead of selecting the whole next page.
     int x = touchDragX_, y = touchDragY_;
     mappedInput.isScreenTouchHeld(x, y);
     resetTouchDragTracking(x, y);
     touchDragOffsetX_ = touchDragOffsetY_ = 0;
-#endif
   }
   requestUpdate();
   return true;
@@ -902,6 +898,8 @@ std::string DictionaryWordSelectActivity::finishTouchLookupPhrase() {
   crossPageLookupPrefix_ += phrase;
   return crossPageLookupPrefix_;
 }
+
+#endif
 
 void DictionaryWordSelectActivity::resetCrossPageSelection() {
   hasCrossPageSelection_ = false;
@@ -1412,7 +1410,7 @@ void DictionaryWordSelectActivity::render(RenderLock&&) {
       // transition failures on consecutive fast partial refreshes, so it's intentionally not
       // wired up here. The savings come from skipping page->render, which dominates the
       // pre-optimization cost; the full push at the end is a hardware floor (~444ms).
-      renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+      ReaderUtils::displayTextSelection(renderer);
       prevHighlightIdx_ = currIdx;
       return;
     }
@@ -1447,9 +1445,9 @@ void DictionaryWordSelectActivity::render(RenderLock&&) {
 
       prewarmHighlightGlyphs(currIdx);
 
-      auto setup =
+      const auto highlight =
           navigator.renderHighlightDifferential(renderer, lineHeight, /*prevWordIdx=*/-1, currIdx, foregroundBlack);
-      bool snapshotPrimed = setup.has_value();
+      bool snapshotPrimed = highlight.has_value();
       if (!snapshotPrimed) {
         // Hyphenated wrap or oversize capture. The framebuffer still holds
         // the page, but we cannot prime the snapshot for the differential
@@ -1464,7 +1462,7 @@ void DictionaryWordSelectActivity::render(RenderLock&&) {
 #if CROSSINK_APP_CAP_TOUCH
       drawTouchSelection();
 #endif
-      renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+      ReaderUtils::displayTextSelection(renderer);
       prevHighlightIdx_ = currIdx;
       nextRenderMode_ = snapshotPrimed ? RenderMode::Differential : RenderMode::FullPage;
       return;
@@ -1486,7 +1484,7 @@ void DictionaryWordSelectActivity::render(RenderLock&&) {
 #if CROSSINK_APP_CAP_TOUCH
     drawTouchSelection();
 #endif
-    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    ReaderUtils::displayTextSelection(renderer);
     return;
   }
   if (page->hasImages()) {
@@ -1521,9 +1519,9 @@ void DictionaryWordSelectActivity::render(RenderLock&&) {
   // it's also the only call site that must pass -1.
   bool snapshotPrimed = false;
   if (currIdx >= 0) {
-    auto setup =
+    const auto highlight =
         navigator.renderHighlightDifferential(renderer, lineHeight, /*prevWordIdx=*/-1, currIdx, foregroundBlack);
-    snapshotPrimed = setup.has_value();
+    snapshotPrimed = highlight.has_value();
   }
   if (!snapshotPrimed) {
     navigator.renderHighlight(renderer, lineHeight, foregroundBlack);
@@ -1533,7 +1531,7 @@ void DictionaryWordSelectActivity::render(RenderLock&&) {
 #if CROSSINK_APP_CAP_TOUCH
   drawTouchSelection();
 #endif
-  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  ReaderUtils::displayTextSelection(renderer);
 
   prevHighlightIdx_ = currIdx;
   nextRenderMode_ = snapshotPrimed ? RenderMode::Differential : RenderMode::FullPage;
