@@ -51,11 +51,33 @@ int cachePixels(const int length) {
   return static_cast<int>(lroundf(static_cast<float>(length) * cachePixelScale));
 }
 
+// Where pictures are kept in 16 levels (CROSSINK_IMAGE_GRAY16), a grayscale
+// cache holds four bits a pixel, two pixels per byte with the left one in the
+// high nibble, in a file of its own name. Mono caches stay two bits a pixel.
+constexpr bool kGray16Pixels = CROSSINK_IMAGE_GRAY16 != 0;
+
+bool widePixels(const bool grayscale) { return kGray16Pixels && grayscale; }
+
+size_t cacheBytesPerRow(const int width, const bool wide) {
+  return wide ? (static_cast<size_t>(width) + 1U) / 2U : (static_cast<size_t>(width) + 3U) / 4U;
+}
+
+uint8_t cachedPixel(const uint8_t* row, const int col, const bool wide) {
+  if (wide) return (row[col >> 1] >> ((col & 1) ? 0 : 4)) & 0x0F;
+  return (row[col >> 2] >> (6 - (col & 3) * 2)) & 0x03;
+}
+
 std::string getCachePath(const std::string& imagePath, const bool grayscale) {
   // Never resize or reinterpret already-quantized pixels. Gray revision 4
   // invalidates old resized optimizer pixels; mono stores only 0/3 endpoints.
+  // A 16-level cache has its own name: its pixels are four bits wide.
   const size_t dotPos = imagePath.rfind('.');
-  const char* suffix = grayscale ? "_gray_v4.pxc" : "_mono_v1.pxc";
+#if defined(CROSSINK_IMAGE_GRAY16) && CROSSINK_IMAGE_GRAY16
+  const char* graySuffix = "_gray16_v1.pxc";
+#else
+  const char* graySuffix = "_gray_v4.pxc";
+#endif
+  const char* suffix = grayscale ? graySuffix : "_mono_v1.pxc";
   return (dotPos != std::string::npos ? imagePath.substr(0, dotPos) : imagePath) + suffix;
 }
 
@@ -96,7 +118,7 @@ CachedImageClip cachedImageClip(const GfxRenderer& renderer, int x, int y, int w
 }
 
 bool readValidCacheHeader(FsFile& cacheFile, const int expectedWidth, const int expectedHeight, uint16_t& cachedWidth,
-                          uint16_t& cachedHeight) {
+                          uint16_t& cachedHeight, const bool wide) {
   if (cacheFile.read(&cachedWidth, 2) != 2 || cacheFile.read(&cachedHeight, 2) != 2) {
     return false;
   }
@@ -107,8 +129,7 @@ bool readValidCacheHeader(FsFile& cacheFile, const int expectedWidth, const int 
     return false;
   }
 
-  const size_t bytesPerRow = (cachedWidth + 3) / 4;
-  const size_t expectedSize = 4 + bytesPerRow * cachedHeight;
+  const size_t expectedSize = 4 + cacheBytesPerRow(cachedWidth, wide) * cachedHeight;
   return cacheFile.size() >= expectedSize;
 }
 
@@ -288,16 +309,15 @@ bool renderCachedPixels(GfxRenderer& renderer, const uint8_t* pixels, const uint
   const auto clip = cachedImageClip(renderer, x, y, cachedWidth, cachedHeight);
   if (clip.empty()) return true;
 
-  const int bytesPerRow = (cachedWidth + 3) / 4;
+  const bool wide = widePixels(imageGrayscale);
+  const size_t bytesPerRow = cacheBytesPerRow(cachedWidth, wide);
   DirectPixelWriter pw;
-  pw.init(renderer, imageGrayscale, !imageGrayscale);
+  pw.init(renderer, imageGrayscale, !imageGrayscale, wide);
   for (int row = clip.y0; row < clip.y1; ++row) {
     const uint8_t* rowBuffer = pixels + static_cast<size_t>(row) * bytesPerRow;
     pw.beginRow(y + row);
     for (int col = clip.x0; col < clip.x1; ++col) {
-      const int byteIdx = col >> 2;
-      const int bitShift = 6 - (col & 3) * 2;
-      pw.writePixel(x + col, (rowBuffer[byteIdx] >> bitShift) & 0x03);
+      pw.writePixel(x + col, cachedPixel(rowBuffer, col, wide));
     }
   }
   return true;
@@ -319,8 +339,9 @@ bool renderFromCache(GfxRenderer& renderer, const std::string& cachePath, int x,
     return false;
   }
 
+  const bool wide = widePixels(imageGrayscale);
   uint16_t cachedWidth, cachedHeight;
-  if (!readValidCacheHeader(cacheFile, expectedWidth, expectedHeight, cachedWidth, cachedHeight)) {
+  if (!readValidCacheHeader(cacheFile, expectedWidth, expectedHeight, cachedWidth, cachedHeight, wide)) {
     LOG_ERR("IMG", "Invalid image cache: %s", cachePath.c_str());
     invalidateRetainedPxcPath(cachePath);
     cacheFile.close();
@@ -333,7 +354,7 @@ bool renderFromCache(GfxRenderer& renderer, const std::string& cachePath, int x,
     return true;
   }
 
-  const size_t bytesPerRow = (cachedWidth + 3U) / 4U;
+  const size_t bytesPerRow = cacheBytesPerRow(cachedWidth, wide);
   const size_t pixelBytes = bytesPerRow * cachedHeight;
 
   if (psramHeapAvailable() && pixelBytes <= MAX_RETAINED_PXC_BYTES) {
@@ -365,7 +386,7 @@ bool renderFromCache(GfxRenderer& renderer, const std::string& cachePath, int x,
   // cachedHeight (~728) tiny reads through the storage mutex + SdFat each time —
   // the dominant cost of displaying an image page. Batching rows into a ~4KB
   // buffer cuts that to ~20 reads per pass without holding the whole image.
-  const int bytesPerRowInt = (cachedWidth + 3) / 4;  // 2 bits per pixel, 4 pixels per byte
+  const int bytesPerRowInt = static_cast<int>(bytesPerRow);  // 2 bits per pixel, or 4 when wide
   const int rowsToRender = clip.y1 - clip.y0;
   int rowsPerRead = 4096 / bytesPerRowInt;
   if (rowsPerRead < 1) rowsPerRead = 1;
@@ -383,7 +404,7 @@ bool renderFromCache(GfxRenderer& renderer, const std::string& cachePath, int x,
   }
 
   DirectPixelWriter pw;
-  pw.init(renderer, imageGrayscale, !imageGrayscale);
+  pw.init(renderer, imageGrayscale, !imageGrayscale, wide);
 
   const size_t dataOffset = 4U + static_cast<size_t>(clip.y0) * static_cast<size_t>(bytesPerRowInt);
   if (!cacheFile.seek(dataOffset)) {
@@ -417,11 +438,7 @@ bool renderFromCache(GfxRenderer& renderer, const std::string& cachePath, int x,
     // Clip before unpacking, including portrait strip columns. Row reads stay
     // sequential and batched; this reduces pixel work, not portrait SD bytes.
     for (int col = clip.x0; col < clip.x1; col++) {
-      const int byteIdx = col >> 2;            // col / 4
-      const int bitShift = 6 - (col & 3) * 2;  // MSB first within byte
-      uint8_t pixelValue = (rowBuffer[byteIdx] >> bitShift) & 0x03;
-
-      pw.writePixel(x + col, pixelValue);
+      pw.writePixel(x + col, cachedPixel(rowBuffer, col, wide));
     }
   }
 
@@ -440,8 +457,8 @@ bool ImageBlock::hasValidCache(const bool grayscale) const {
   }
 
   uint16_t cachedWidth, cachedHeight;
-  const bool valid =
-      readValidCacheHeader(cacheFile, cachePixels(width), cachePixels(height), cachedWidth, cachedHeight);
+  const bool valid = readValidCacheHeader(cacheFile, cachePixels(width), cachePixels(height), cachedWidth,
+                                          cachedHeight, widePixels(grayscale));
   cacheFile.close();
   return valid;
 }
@@ -458,8 +475,9 @@ void ImageBlock::prepareCache(const bool grayscale) const {
   // Seed/extract replaces this path's PXC payload. Invalidate before it is
   // regenerated so a retained previous payload cannot outlive that write.
   invalidateRetainedPxcPath(cache);
-  // Bundled optimizer pixels are already four-level output, not luminance.
-  if (grayscale && seedCacheFn) {
+  // Bundled optimizer pixels are already four-level output, not luminance, so
+  // they cannot seed a 16-level cache: that one is decoded from the picture.
+  if (grayscale && seedCacheFn && !kGray16Pixels) {
     Storage.remove((cache + ".optimizer.tmp").c_str());
     // The sidecar holds final panel pixels: it fits only at the box's panel size.
     if (seedCacheFn(extractContext, sourcePath.c_str(), cachePixels(width), cachePixels(height), cache.c_str())) {
@@ -553,8 +571,9 @@ bool ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
     return true;
   }
 
-  // Inverted pages have no grayscale overlay; use the monochrome cache.
-  const bool grayscale = imageGrayscale && !renderer.isDisplayInverted();
+  // Inverted pages have no grayscale overlay; use the monochrome cache. A frame
+  // that records 16 levels is complemented whole, so its pictures keep theirs.
+  const bool grayscale = imageGrayscale && (!renderer.isDisplayInverted() || imageRecordsGray16(renderer));
   std::string cachePath = getCachePath(imagePath, grayscale);
   if (renderFromCache(renderer, cachePath, x, y, width, height, grayscale)) {
     renderer.preserveImagePolarity(x, y, width, height);
@@ -609,6 +628,7 @@ bool ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
   config.maxHeight = height;
   config.useGrayscale = grayscale;
   config.finalMonochrome = !grayscale;
+  config.gray16 = widePixels(grayscale);
   config.useDithering = true;
   config.performanceMode = false;
   config.useExactDimensions = true;  // Use pre-calculated dimensions to avoid rounding mismatches

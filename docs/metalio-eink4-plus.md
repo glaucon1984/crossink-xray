@@ -154,7 +154,7 @@ Up to eink4plus.26 a book in dark mode (`Settings > Display > Dark Mode`, white 
 
 **So do the two panels of a book page, from eink4plus.28.** The menu that slides up from the bottom is drawn in black and white with the page-turn drive, so that moving in it is quick, and it kept the page's text in its empty areas; the frontlight panel that slides down from the top is drawn in grays, a way of drawing that clears what it changes, so it opened clean but left its own traces on the page when it closed. Now the bottom menu's first frame is a clean one, and the screen behind either panel is drawn clean when the panel closes: a book page as `Refresh Screen` draws it, Home or the Library with their clean frame. Opening the bottom menu takes about 0.7 seconds longer for it and closing either panel about a second. Why a page turn gets away without this and a menu does not: a page of text replaces a page of text, and what the fast drive leaves of the old letters lands among the new ones; a menu puts empty areas where text was, and there even a faint trace shows.
 
-On the one reader, by eye, with test builds on 2026-12-29: in dark mode almost no trace of the last page after a page turn, where eink4plus.26 left it plainly readable; the refresh after ten pages as clean as `Refresh Screen`. Not looked at: pictures in dark mode, `Page Turn Animation` with the new table, and how long text stays crisp over many pages between refreshes.
+On the one reader, by eye, with test builds on 2026-12-29: in dark mode almost no trace of the last page after a page turn, where eink4plus.26 left it plainly readable; the refresh after ten pages as clean as `Refresh Screen`. Since then: page turns in dark mode, with `Page Turn Animation` on, have been in daily use on that reader without a complaint, and pictures in dark mode are drawn another way from eink4plus.29, see [Pictures in books](#pictures-in-books). Not looked at: how long text stays crisp over many pages between refreshes.
 
 - The tables: `my_waveform_fast_dark()` and `my_waveform_fast_start_dark()` in `src/waveforms/my_waveform.c` of the display driver fork.
 - The driver: `EpdiyDriver::setBackgroundHint()` chooses the tables, and `changeBeforeClean()` splits the refresh, in `EpdiyDriver.cpp` of the SDK fork.
@@ -173,6 +173,31 @@ Since 2026-12-05 this build sets `CROSSPOINT_GRAY_UI_FULL_TONE=1` in `platformio
 - Without the flag the build is as before. Thumbnails that carry a gray copy still work there.
 
 The Library's own check of a grid thumbnail did not ask for the gray copy, so its covers stayed dotted with the full mode on; it does now.
+
+## Pictures in books
+
+From eink4plus.29 a book page that holds a picture is drawn as a 16-level image too, in light and in dark mode. Before that a picture in a book had four levels in light mode and two in dark mode.
+
+**What was wrong.** CrossInk reduces a book's picture to four levels with an ordered dither, for the two gray passes a book page gets on top of its black and white frame. A tone brighter than about 232 of 255 became white and one between 192 and 232 a sparse pattern of light dots, so a pale picture lost its light detail: the cover that showed it is white for more than half its area, and its background texture was gone. In dark mode the display's output is complemented and those gray passes cannot be shown, so pictures were black and white dots. The sleep screen showed the same cover in 16 levels, which is what set the two apart.
+
+**What happens now.** The reader opens a gray frame for a page with pictures (`GfxRenderer::beginGrayFrame()`, the frame every screen outside books already uses) and the picture's levels are recorded in it beside the black and white frame buffer:
+
+- The decoders (JPEG, PNG, GIF) reduce a picture to 16 levels with an ordered dither between neighbouring levels, the reduction the sleep screen uses, so smooth shading does not band and black and white stay solid. A PNG that is scaled down goes through the SDK's tone mapper with 16 levels.
+- The frame buffer gets the picture dithered to black and white. That is what a screenshot holds, and what is shown if the 16-level frame cannot be.
+- The page goes out with one pass over every pixel, so each pixel is driven to its level. The gray frame is complemented as a whole in dark mode, so the same code serves both modes.
+- The text of such a page has its edges in the same frame. They are a little lighter than on a page of text alone, where the two gray passes use darker levels, and in dark mode they are smoothed, which a page of text alone is not.
+- The next page is drawn with a cleaning refresh, as after the gray passes before.
+
+**The cache.** A picture's pixels are kept on the card beside the book's other cached files, four bits a pixel in `<picture>_gray16_v1.pxc`. The four-level file `_gray_v4.pxc` of earlier builds is not read any more and stays where it is. The first time a picture is shown with this build it is decoded again. Pictures an optimizer packed into the book as ready four-level pixels are decoded from the book's own picture instead. Two pictures of up to 128 KB are kept in memory as before; a full-page picture is 416 KB in this format and is read from the card each time its page is drawn, once per draw.
+
+**When the old way is still used.** With `Images` set to `Display (B&W)`, pictures are black and white in both modes. If the reader cannot get the memory for a gray frame (1.25 MB), a light page is drawn with the four levels the gray passes give, taken from the 16-level file, and a dark page with dots. A page drawn while pages are being turned in a row keeps its placeholders, as before.
+
+On the one reader, by eye, on 2026-12-29 with a test build: the cover that prompted this looks right in both modes. The log of that session shows each picture page as one clean frame of about 620 ms and no error.
+
+- The frame and the hook for decoders: `GfxRenderer::gray16InkTarget()`.
+- The switch and the reduction: `CROSSINK_IMAGE_GRAY16` in `lib/Epub/Epub/converters/ImageGray16.h`, on with `CROSSPOINT_GRAY_UI_FULL_TONE`; `applyBayerDither16Level()` in `DitherUtils.h`; `DirectPixelWriter::writeGray16()`.
+- The cache: `PixelCache` and `DirectCacheWriter` with wide pixels; `ImageBlock.cpp` for the file name and the replay.
+- The page: `EpubReaderActivity::renderContents()`, `gray16ImagePage`.
 
 ## The Library's cover grid
 

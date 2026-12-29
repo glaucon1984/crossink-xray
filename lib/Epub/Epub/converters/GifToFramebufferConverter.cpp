@@ -64,8 +64,9 @@ void renderCanvasRow(const uint8_t* grayRow, int srcY, GifContext& ctx) {
   if (firstDstY >= endDstY || firstDstY >= ctx.dstHeight) return;
   if (endDstY > ctx.dstHeight) endDstY = ctx.dstHeight;
 
+  const bool gray16 = ctx.config->gray16 && !ctx.config->finalMonochrome;
   DirectPixelWriter pw;
-  pw.init(*ctx.renderer, ctx.config->useGrayscale, ctx.config->finalMonochrome);
+  pw.init(*ctx.renderer, ctx.config->useGrayscale, ctx.config->finalMonochrome, gray16);
 
   for (int dstY = firstDstY; dstY < endDstY; ++dstY) {
     ctx.lastDstY = dstY;
@@ -81,7 +82,7 @@ void renderCanvasRow(const uint8_t* grayRow, int srcY, GifContext& ctx) {
         ctx.success = false;
         return;
       } else {
-        cw.init(ctx.cache.buffer, ctx.cache.bytesPerRow, ctx.cache.bandRows, ctx.cache.originX);
+        cw.init(ctx.cache.buffer, ctx.cache.bytesPerRow, ctx.cache.bandRows, ctx.cache.originX, gray16);
         cw.beginRow(outY, ctx.config->y + ctx.cache.bandStart);
       }
     }
@@ -96,6 +97,7 @@ void renderCanvasRow(const uint8_t* grayRow, int srcY, GifContext& ctx) {
       if (outX >= 0 && outX < ctx.screenWidth) {
         const uint8_t gray = grayRow[srcX];
         const uint8_t ditheredGray = ctx.config->finalMonochrome ? quantizeGrayToMono(gray, dstX, dstY, useDithering)
+                                     : gray16                    ? applyBayerDither16Level(gray, outX, outY)
                                      : useDithering              ? applyBayerDither4Level(gray, outX, outY)
                                                                  : gray / 85;
         pw.writePixel(outX, ditheredGray);
@@ -332,7 +334,8 @@ bool GifToFramebufferConverter::decodeToFramebuffer(const std::string& imagePath
 
   ctx.caching = !config.cachePath.empty();
   if (ctx.caching) {
-    if (!ctx.cache.begin(config.cachePath, ctx.dstWidth, ctx.dstHeight, config.x, config.y, 1)) {
+    if (!ctx.cache.begin(config.cachePath, ctx.dstWidth, ctx.dstHeight, config.x, config.y, 1,
+                         config.gray16 && !config.finalMonochrome)) {
       LOG_ERR("GIF", "Failed to start cache stream");
       return false;
     }

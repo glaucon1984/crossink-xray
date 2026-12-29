@@ -11,6 +11,7 @@
 #include <Utf8.h>
 
 #include "PageDeserializationBudget.h"
+#include "converters/ImageGray16.h"
 #include "tables/TableColumnLayout.h"
 #include "tables/TableTextLineOrder.h"
 
@@ -891,7 +892,8 @@ void Page::renderImagesWithPlaceholders(GfxRenderer& renderer, const int fontId,
       continue;
     }
     auto& pageImage = static_cast<PageImage&>(*element);
-    if (!renderCachedImages || pageImage.getImageBlock().needsDecode(imageGrayscale && !renderer.isDisplayInverted())) {
+    if (!renderCachedImages || pageImage.getImageBlock().needsDecode(
+                                    imageGrayscale && (!renderer.isDisplayInverted() || imageRecordsGray16(renderer)))) {
       pageImage.renderPlaceholder(renderer, xOffset, yOffset, foregroundBlack);
     } else {
       pageImage.render(renderer, fontId, xOffset, yOffset, foregroundBlack, imageGrayscale);

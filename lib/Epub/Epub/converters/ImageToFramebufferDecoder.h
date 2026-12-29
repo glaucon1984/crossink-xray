@@ -19,6 +19,9 @@ struct RenderConfig {
   bool useDithering = true;
   // For inline EPUB B&W/Night, quantize resized luminance straight to black/white.
   bool finalMonochrome = false;
+  // Keep 16 levels (0 black .. 15 white) instead of four: four bits a pixel in
+  // the cache, and recorded as such by a gray frame (see DirectPixelWriter).
+  bool gray16 = false;
   bool performanceMode = false;
   bool useExactDimensions = false;      // If true, use maxWidth/maxHeight as exact output size (no recalculation)
   const uint8_t* sourceData = nullptr;  // borrowed only for this decode

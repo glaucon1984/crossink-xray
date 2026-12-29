@@ -19,6 +19,17 @@ inline uint8_t quantizeGrayToMono(uint8_t gray, int x, int y, bool dither) {
 // Divide the full 8-bit range into four equally sized display levels.
 inline uint8_t quantizeGrayTo4Level(uint8_t gray) { return gray >> 6; }
 
+// 256 gray values into 16 levels (0 black .. 15 white). An ordered dither
+// between neighbouring levels keeps smooth shading from banding; black and
+// white stay solid, and a light tone keeps its own level instead of turning
+// white. The same reduction GfxRenderer::displayGray16Bitmap() uses.
+inline uint8_t applyBayerDither16Level(uint8_t gray, int x, int y) {
+  const int fine = gray * 15;  // in 255ths of a level
+  int level = fine / 255;
+  if ((fine % 255) * 32 > (bayer4x4[y & 3][x & 3] * 2 + 1) * 255) ++level;
+  return static_cast<uint8_t>(level);
+}
+
 // Apply Bayer dithering and quantize to 4 levels (0-3)
 // Stateless - works correctly with any pixel processing order
 inline uint8_t applyBayerDither4Level(uint8_t gray, int x, int y) {

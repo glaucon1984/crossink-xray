@@ -209,20 +209,22 @@ void convertLineToGray(const uint8_t* pPixels, uint8_t* grayLine, int width, int
   }
 }
 
-// Both the live framebuffer and PXC receive the exact same four levels. The
-// mapper owns its row buffers; this sink never allocates or re-dithers output.
+// Both the live framebuffer and PXC receive the exact same four levels (16
+// with RenderConfig::gray16). The mapper owns its row buffers; this sink never
+// allocates or re-dithers output.
 void mappedPngRow(void* user, int dstY, const uint8_t* levels, int width) {
   auto* ctx = static_cast<PngContext*>(user);
   const int outY = ctx->config->y + dstY;
+  const bool gray16 = ctx->config->gray16 && !ctx->config->finalMonochrome;
   DirectPixelWriter pw;
-  pw.init(*ctx->renderer, ctx->config->useGrayscale, ctx->config->finalMonochrome);
+  pw.init(*ctx->renderer, ctx->config->useGrayscale, ctx->config->finalMonochrome, gray16);
   pw.beginRow(outY);
   DirectCacheWriter cw;
   if (ctx->caching) {
     if (!ctx->cache.advanceTo(dstY)) {
       ctx->caching = false;
     } else {
-      cw.init(ctx->cache.buffer, ctx->cache.bytesPerRow, ctx->cache.bandRows, ctx->cache.originX);
+      cw.init(ctx->cache.buffer, ctx->cache.bytesPerRow, ctx->cache.bandRows, ctx->cache.originX, gray16);
       cw.beginRow(outY, ctx->config->y + ctx->cache.bandStart);
     }
   }
@@ -286,8 +288,9 @@ int pngDrawCallback(PNGDRAW* pDraw) {
   bool useDithering = ctx->config->useDithering;
 
   // Pre-compute orientation and render-mode state once per callback.
+  const bool gray16 = ctx->config->gray16 && !ctx->config->finalMonochrome;
   DirectPixelWriter pw;
-  pw.init(*ctx->renderer, ctx->config->useGrayscale, ctx->config->finalMonochrome);
+  pw.init(*ctx->renderer, ctx->config->useGrayscale, ctx->config->finalMonochrome, gray16);
 
   for (int dstY = firstDstY; dstY < endDstY; dstY++) {
     ctx->lastDstY = dstY;
@@ -307,7 +310,7 @@ int pngDrawCallback(PNGDRAW* pDraw) {
         caching = false;
         ctx->caching = false;
       } else {
-        cw.init(ctx->cache.buffer, ctx->cache.bytesPerRow, ctx->cache.bandRows, ctx->cache.originX);
+        cw.init(ctx->cache.buffer, ctx->cache.bytesPerRow, ctx->cache.bandRows, ctx->cache.originX, gray16);
         cw.beginRow(outY, ctx->config->y + ctx->cache.bandStart);
       }
     }
@@ -321,6 +324,7 @@ int pngDrawCallback(PNGDRAW* pDraw) {
         uint8_t gray = ctx->grayLineBuffer[srcX];
 
         const uint8_t ditheredGray = ctx->config->finalMonochrome ? quantizeGrayToMono(gray, dstX, dstY, useDithering)
+                                     : gray16                     ? applyBayerDither16Level(gray, outX, outY)
                                      : useDithering               ? applyBayerDither4Level(gray, outX, outY)
                                                                   : quantizeGrayTo4Level(gray);
         pw.writePixel(outX, ditheredGray);
@@ -484,7 +488,8 @@ bool PngToFramebufferConverter::decodeToFramebuffer(const std::string& imagePath
   // re-decode on every one of an image page's ~14 render passes.
   ctx.caching = !config.cachePath.empty();
   if (ctx.caching) {
-    if (!ctx.cache.begin(config.cachePath, ctx.dstWidth, ctx.dstHeight, config.x, config.y, 1)) {
+    if (!ctx.cache.begin(config.cachePath, ctx.dstWidth, ctx.dstHeight, config.x, config.y, 1,
+                         config.gray16 && !config.finalMonochrome)) {
       LOG_ERR("PNG", "Failed to start cache stream, continuing without caching");
       ctx.caching = false;
     }
@@ -499,8 +504,9 @@ bool PngToFramebufferConverter::decodeToFramebuffer(const std::string& imagePath
   if (PngToneMapperPolicy::mayMap(config.useDithering, renderer.getRenderMode() == GfxRenderer::BW, ctx.caching) &&
       PngToneMapperPolicy::admits(ctx.srcWidth, ctx.srcHeight, ctx.dstWidth, ctx.dstHeight, heap.freeHeap,
                                   heap.maxAllocHeap)) {
-    if (toneMapper.begin(ctx.srcWidth, ctx.srcHeight, ctx.dstWidth, ctx.dstHeight, config.finalMonochrome ? 2 : 4,
-                         mappedPngRow, &ctx)) {
+    const int mappedLevels = config.finalMonochrome ? 2 : config.gray16 ? 16 : 4;
+    if (toneMapper.begin(ctx.srcWidth, ctx.srcHeight, ctx.dstWidth, ctx.dstHeight, mappedLevels, mappedPngRow,
+                         &ctx)) {
       ctx.toneMapper = &toneMapper;
     } else {
       LOG_ERR("PNG", "Tone mapper OOM; using nearest-neighbor scaling");

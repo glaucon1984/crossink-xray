@@ -196,10 +196,12 @@ int jpegDrawCallback(JPEGDRAW* pDraw) {
 
   const bool useDithering = ctx->config->useDithering;
   const bool finalMonochrome = ctx->config->finalMonochrome;
-  const auto quantize = [useDithering, finalMonochrome, ctx](uint8_t gray, int outX, int outY) -> uint8_t {
+  const bool gray16 = ctx->config->gray16 && !finalMonochrome;
+  const auto quantize = [useDithering, finalMonochrome, gray16, ctx](uint8_t gray, int outX, int outY) -> uint8_t {
     if (finalMonochrome) {
       return quantizeGrayToMono(gray, outX - ctx->config->x, outY - ctx->config->y, useDithering);
     }
+    if (gray16) return applyBayerDither16Level(gray, outX, outY);
     return useDithering ? applyBayerDither4Level(gray, outX, outY) : gray / 85;
   };
   bool caching = ctx->caching;
@@ -237,7 +239,7 @@ int jpegDrawCallback(JPEGDRAW* pDraw) {
 
   // Pre-compute orientation and render-mode state once per callback invocation
   DirectPixelWriter pw;
-  pw.init(renderer, ctx->config->useGrayscale, ctx->config->finalMonochrome);
+  pw.init(renderer, ctx->config->useGrayscale, ctx->config->finalMonochrome, gray16);
 
   // The cache streams to disk one MCU-row band at a time. Flushing rows below
   // this block (raster order guarantees they are final) repositions the band;
@@ -251,7 +253,7 @@ int jpegDrawCallback(JPEGDRAW* pDraw) {
       caching = false;
       ctx->caching = false;
     } else {
-      cw.init(ctx->cache.buffer, ctx->cache.bytesPerRow, ctx->cache.bandRows, ctx->cache.originX);
+      cw.init(ctx->cache.buffer, ctx->cache.bytesPerRow, ctx->cache.bandRows, ctx->cache.originX, gray16);
       cacheOriginY = ctx->config->y + ctx->cache.bandStart;
     }
   }
@@ -522,7 +524,8 @@ bool JpegToFramebufferConverter::decodeToFramebuffer(const std::string& imagePat
   ctx.caching = !config.cachePath.empty();
   if (ctx.caching) {
     const int maxBlockDstRows = (int)(((int64_t)16 * ctx.fineScaleFPY) >> FP_SHIFT) + 2;
-    if (!ctx.cache.begin(config.cachePath, destWidth, destHeight, config.x, config.y, maxBlockDstRows)) {
+    if (!ctx.cache.begin(config.cachePath, destWidth, destHeight, config.x, config.y, maxBlockDstRows,
+                         config.gray16 && !config.finalMonochrome)) {
       LOG_ERR("JPG", "Failed to start cache stream, continuing without caching");
       ctx.caching = false;
     }

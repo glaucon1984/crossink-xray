@@ -9025,8 +9025,35 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
 #else
   constexpr bool darkImageGrayscale = false;
 #endif
+#if CROSSPOINT_GRAY_UI_FULL_TONE
+  // A page with pictures goes out as one 16-level image (see
+  // GfxRenderer::beginGrayFrame): its pictures in the panel's 16 grays, where
+  // the gray passes below reach four, and in Night Mode as well, where those
+  // passes cannot be shown at all and the pictures were black and white dots.
+  // The same frame records the edges of the text, so the page takes no gray
+  // pass. Without the frame's buffers the page is drawn as before.
+  struct Gray16Frame {
+    GfxRenderer& renderer;
+    bool owned = false;
+    ~Gray16Frame() {
+      if (owned) renderer.endGrayFrame();
+    }
+  } gray16Frame{renderer};
+  if (updatePanel && pageHasImages && !deferImageLoading && SETTINGS.imageGrayscale && !renderer.isGrayFrame()) {
+    gray16Frame.owned = renderer.beginGrayFrame();
+  }
+  const bool gray16ImagePage = gray16Frame.owned;
+  if (gray16ImagePage) {
+    needsImageGrayscale = false;
+    needsTextGrayscale = false;
+  }
+#else
+  constexpr bool gray16ImagePage = false;
+#endif
+  // Which pixel cache this page's pictures are drawn from.
+  const bool imageCacheGrayscale = needsImageGrayscale || gray16ImagePage;
   const bool pageHasImagesNeedingDecode =
-      !deferImageLoading && pageHasImages && page->hasImagesNeedingDecode(needsImageGrayscale);
+      !deferImageLoading && pageHasImages && page->hasImagesNeedingDecode(imageCacheGrayscale);
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
   // A page drawn ahead stands in for the drawing below when it is this page,
   // drawn as this call would draw it, and the frame goes out the way it was
@@ -9137,7 +9164,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     // materialization. The loan can overwrite the framebuffer, so rebuild
     // the complete page after returning it; the panel keeps the preview.
     GfxRenderer::FrameBufferLoan loan(renderer);
-    page->prepareImageCaches(needsImageGrayscale);
+    page->prepareImageCaches(imageCacheGrayscale);
     loan.end();
     renderer.clearScreen(ReaderUtils::readerBackgroundColor());
   }
@@ -9246,6 +9273,20 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     pagesUntilFullRefresh = 1;
     return true;
   };
+#if CROSSPOINT_GRAY_UI_FULL_TONE
+  if (gray16ImagePage) {
+    if (pendingFontDamagedToast) drawRenderModeToastBuffer(tr(STR_FONT_DAMAGED));
+    // One pass over every pixel: a picture's grays are the table's own only
+    // when each pixel is driven to its level, not left where a page turn's
+    // changed-pixels pass would put it.
+    renderer.displayBuffer(pagesUntilFullRefresh < 0 ? manualScreenRefreshMode() : HalDisplay::HALF_REFRESH);
+    cleanImageBasePending = false;
+    // As after the gray passes: the next page cleans up the grays left here.
+    pagesUntilFullRefresh = 1;
+    presentedPageUsesGrayscale = true;
+    return true;
+  }
+#endif
 #ifndef SIMULATOR
   const bool absoluteImageGrayscale = needsImageGrayscale && !gpio.deviceIsX3() &&
                                       renderer.supportsAbsoluteGrayscale() &&

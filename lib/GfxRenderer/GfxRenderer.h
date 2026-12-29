@@ -861,6 +861,13 @@ class GfxRenderer {
   bool beginGrayFrame() const;
   void endGrayFrame() const { grayFrameActive_ = false; }
   bool isGrayFrame() const { return grayFrameActive_; }
+  // Where a picture decoded straight into the framebuffer records its 16
+  // levels during a gray frame: one byte per panel pixel, row-major, 0 paper
+  // to 15 full ink as the frame is stored (Night Mode complements it whole on
+  // its way out). Null when no gray frame is taking levels.
+  uint8_t* gray16InkTarget() const {
+    return grayFrameActive_ && !_stripActive && renderMode == BW ? grayInk_.get() : nullptr;
+  }
   // Show a still picture in the panel's 16 levels, placed as drawBitmap()
   // places it, in one clean frame of the panel's own table (smooth levels; a
   // still does not mind that they pass through black). The levels come from
