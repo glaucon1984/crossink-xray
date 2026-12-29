@@ -265,6 +265,7 @@ class GfxRenderer {
   mutable HeapByteBuffer grayImage_;  // the packed 16-level image handed to the display
   mutable bool grayFrameActive_ = false;
   mutable bool grayLevelsApplied_ = false;  // the panel has been given kGrayUiLevels
+  mutable bool cleanNextFrame_ = false;     // requestCleanNextFrame()
   // Show the framebuffer and the recorded levels as one 16-level image.
   bool displayGrayFrame(HalDisplay::RefreshMode refreshMode) const;
   // Record the 8-bit gray copy stored after a thumbnail's 1-bit bitmap, if any.
@@ -455,6 +456,18 @@ class GfxRenderer {
   // Always returns logical UI units, independent of any PhysicalScope.
   void tapToLogical(float nx, float ny, int& outX, int& outY) const;
   void displayBuffer(HalDisplay::RefreshMode refreshMode = HalDisplay::FAST_REFRESH, bool turnOffScreen = false) const;
+  // One-shot: the next displayBuffer() or displayBufferAsync() that asks for a
+  // fast frame draws a clean one (HALF_REFRESH). For a change of screen that a
+  // changed-pixels update leaves traces of, asked by the screen that is being
+  // opened or left and not by every screen that may come next.
+  void requestCleanNextFrame() const { cleanNextFrame_ = true; }
+  // Takes the request back; true if there was one. For a caller that cleans
+  // the next frame in a way of its own.
+  bool takeCleanNextFrame() const {
+    const bool requested = cleanNextFrame_;
+    cleanNextFrame_ = false;
+    return requested;
+  }
   // Non-blocking refresh: starts the waveform and returns so CPU work (e.g.
   // grayscale strip rendering) can overlap the panel's refresh time. The
   // framebuffer must stay untouched until waitRefreshComplete(). Falls back to

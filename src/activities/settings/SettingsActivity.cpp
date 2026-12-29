@@ -1064,6 +1064,11 @@ void SettingsActivity::openStringEditor(const SettingInfo& setting) {
 void SettingsActivity::onEnter() {
   Activity::onEnter();
   if (touchscreenRecovery) mappedInput.setTouchscreenRecoveryOverride(true);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Settings opens with a clean frame, as Home does: drawn as a fast update
+  // over a book page it kept the page's traces, most of all in dark mode.
+  renderer.requestCleanNextFrame();
+#endif
 
   // Reapply the orientation captured before the activity being replaced (for
   // example, a landscape reader) performs its normal portrait reset.
@@ -1136,6 +1141,12 @@ void SettingsActivity::onRowEvent(const fui::ActionEvent& event, void* user) {
 
 void SettingsActivity::onExit() {
   if (touchscreenRecovery) mappedInput.setTouchscreenRecoveryOverride(false);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // And the screen that follows is drawn clean, for the same reason. A book
+  // page takes the request in its own way (ActivityManager, where a screen is
+  // restored).
+  renderer.requestCleanNextFrame();
+#endif
   if (!isFileBrowserView()) {
     dictionaryRegistry.clear();
     sdFontSystem.releaseRegistry();

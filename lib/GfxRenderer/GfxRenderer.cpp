@@ -3754,7 +3754,9 @@ void GfxRenderer::invertRect(int x, int y, int width, int height) const {
   }
 }
 
-void GfxRenderer::displayBuffer(const HalDisplay::RefreshMode refreshMode, const bool turnOffScreen) const {
+void GfxRenderer::displayBuffer(const HalDisplay::RefreshMode requestedMode, const bool turnOffScreen) const {
+  const HalDisplay::RefreshMode refreshMode =
+      takeCleanNextFrame() && requestedMode == HalDisplay::FAST_REFRESH ? HalDisplay::HALF_REFRESH : requestedMode;
 #if defined(CROSSINK_LANGUAGE_BENCHMARK)
   language_benchmark::DisplayScope timing;
 #endif
@@ -3815,7 +3817,9 @@ void GfxRenderer::writeFramebufferRegion(uint16_t x, uint16_t y, uint16_t w, uin
   }
 }
 
-void GfxRenderer::displayBufferAsync(const HalDisplay::RefreshMode refreshMode) const {
+void GfxRenderer::displayBufferAsync(const HalDisplay::RefreshMode requestedMode) const {
+  const HalDisplay::RefreshMode refreshMode =
+      takeCleanNextFrame() && requestedMode == HalDisplay::FAST_REFRESH ? HalDisplay::HALF_REFRESH : requestedMode;
 #if defined(CROSSINK_LANGUAGE_BENCHMARK)
   language_benchmark::DisplayScope timing;
 #endif

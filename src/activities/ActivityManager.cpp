@@ -716,6 +716,16 @@ void ActivityManager::processPendingActivities() {
 
         if (closedFrontlightPanel) currentActivity->onFrontlightPanelClosed();
 
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+        // Settings asked for a clean frame as it closed. A book page is drawn
+        // as Refresh Screen draws it: the renderer's own request would wait
+        // for the page's next plain black-and-white frame, which a page with
+        // anti-aliased text never asks for.
+        if (currentActivity->isReaderActivity() && renderer.takeCleanNextFrame()) {
+          currentActivity->prepareManualRefresh();
+        }
+#endif
+
         // Handle result if necessary
         if (currentActivity->resultHandler) {
           // Move it here to avoid the case where handler calling another startActivityForResult()
