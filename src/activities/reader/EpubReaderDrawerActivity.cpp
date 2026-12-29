@@ -520,6 +520,13 @@ void EpubReaderDrawerActivity::refreshRootRows() {
 
 void EpubReaderDrawerActivity::onEnter() {
   Activity::onEnter();
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The drawer opens with a clean frame. Drawn as a fast update over the page
+  // it kept the page's text in its white areas, where the frontlight panel,
+  // which is drawn in grays and clears what it changes, did not. Moves inside
+  // the drawer stay fast.
+  renderer.requestCleanNextFrame();
+#endif
   // Only the full-screen button drawer displays the book/chapter summary.
   if (!mappedInput.hasTouchHardware()) {
     RenderLock lock(*this);
@@ -558,6 +565,11 @@ void EpubReaderDrawerActivity::onEnter() {
 }
 
 void EpubReaderDrawerActivity::onExit() {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // And the page behind it comes back clean: ActivityManager hands the book
+  // page this request as a manual refresh, as it does when Settings closes.
+  renderer.requestCleanNextFrame();
+#endif
   commitSettings();
   ownedPreviewModel.reset();
   if (!mappedInput.hasTouchHardware()) {

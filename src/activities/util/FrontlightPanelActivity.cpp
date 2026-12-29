@@ -105,6 +105,12 @@ void FrontlightPanelActivity::onEnter() {
 }
 
 void FrontlightPanelActivity::onExit() {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The screen behind the panel comes back clean; drawn as a fast update it
+  // kept the panel's traces. A book page takes the request as a manual
+  // refresh (ActivityManager, where a screen is restored).
+  renderer.requestCleanNextFrame();
+#endif
   // Debounced persistence: one SPIFFS write on close, never per slider tick.
   const bool inversionChanged = initialInversion != static_cast<bool>(SETTINGS.screenInverted);
   const bool touchscreenChanged = initialTouchscreenDisabled != static_cast<bool>(SETTINGS.disableReaderTouchscreen);

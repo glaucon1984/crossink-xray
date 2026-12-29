@@ -152,6 +152,8 @@ Up to eink4plus.26 a book in dark mode (`Settings > Display > Dark Mode`, white 
 
 **Settings opens and closes with a clean frame**, in both modes. Opened over a book page from the frontlight panel it was a fast update, and the page showed through it; closed, it showed through the page. Its first frame is now drawn clean, as Home's is, and the screen that follows it too. A book page that follows is drawn as `Refresh Screen` draws it. Moving inside Settings is as quick as before.
 
+**So do the two panels of a book page, from eink4plus.28.** The menu that slides up from the bottom is drawn in black and white with the page-turn drive, so that moving in it is quick, and it kept the page's text in its empty areas; the frontlight panel that slides down from the top is drawn in grays, a way of drawing that clears what it changes, so it opened clean but left its own traces on the page when it closed. Now the bottom menu's first frame is a clean one, and the screen behind either panel is drawn clean when the panel closes: a book page as `Refresh Screen` draws it, Home or the Library with their clean frame. Opening the bottom menu takes about 0.7 seconds longer for it and closing either panel about a second. Why a page turn gets away without this and a menu does not: a page of text replaces a page of text, and what the fast drive leaves of the old letters lands among the new ones; a menu puts empty areas where text was, and there even a faint trace shows.
+
 On the one reader, by eye, with test builds on 2026-12-29: in dark mode almost no trace of the last page after a page turn, where eink4plus.26 left it plainly readable; the refresh after ten pages as clean as `Refresh Screen`. Not looked at: pictures in dark mode, `Page Turn Animation` with the new table, and how long text stays crisp over many pages between refreshes.
 
 - The tables: `my_waveform_fast_dark()` and `my_waveform_fast_start_dark()` in `src/waveforms/my_waveform.c` of the display driver fork.
@@ -196,6 +198,16 @@ The vendor's wipe did not run as it came: its per-pixel lookup is too slow for t
 The serial log shows it: each frame line carries `wipe=` (0 plain, 1 swept, 2 a swept frame that failed and was redrawn, 3 a frame the driver would not sweep), `phase=` (phase period in microseconds) and `row=` (what a row cost the slower line producer).
 
 The code is one commit in the SDK fork above and one in a fork of its display driver, [glaucon1984/epdiy](https://github.com/glaucon1984/epdiy/tree/xray/metalio-plus-wipe), which the SDK fork's submodule points at; that fork's `FREEINK.md` has the details. Seen on the test reader in portrait and landscape; the upside-down orientations use the same two code paths with the direction reversed and were not looked at separately.
+
+## The processor's stack watchpoint
+
+From eink4plus.28 the processor runs ordinary code about 1.75 times faster. The prebuilt framework this board needs arms a debugging watchpoint on the end of a task's stack at every task switch, and on the ESP32-S31 that slows everything while it is armed. CrossPoint Reader found it and switches it off with a linker wrap (its pull request 4938); this build does the same (`src/platform/S31StackWatchpoint.cpp`, `FREEINK_S31_NO_STACK_WATCHPOINT` in `platformio.ini`). The hardware stack guard, FreeRTOS's canary check and the compiler's stack protector stay on.
+
+Measured on the one reader on 2026-12-29, from the display driver's log lines: preparing one row of a frame took 16.5 µs where it took 30.5 (a page turn with the animation) and 22 µs where it took 37 to 39 (other frames). The panel's frame period went from 15.97 ms to 14.74 ms, and a page turn with the animation from about 743 ms to 656 ms. The drive tables are made for 11.76 ms, so a frame still drives the ink about a quarter harder than they mean, where it was a third. What remains is the gap the driver leaves between one frame and the next, not the processor. By eye, ghosting and contrast looked the same as before.
+
+## Keys in Settings
+
+From eink4plus.28 the bezel's two keys move along the row of sections in `Settings` (Display, Reader, Controls, System), the left key back and the right key forward, and the volume keys move through the rows. Before, both pairs moved through the rows: to the firmware they are the same two buttons, and the touch controller says which pair was pressed (`MappedInputManager::upDownPressIsBezelKey`, which the Library uses the same way). Inside a submenu there is no row of sections, and both pairs move through its rows. With the reader turned to landscape it is as before.
 
 ## Faster page turns
 

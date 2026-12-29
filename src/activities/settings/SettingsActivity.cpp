@@ -1419,23 +1419,42 @@ void SettingsActivity::loop() {
       (isFileBrowserView() || classicNavigation) ? ButtonNavigator::getPreviousButtons() : std::array{up, up};
   const auto nextButtons =
       (isFileBrowserView() || classicNavigation) ? ButtonNavigator::getNextButtons() : std::array{down, down};
-  buttonNavigator.onRelease(nextButtons, [&] { navigateRows(true); });
-  buttonNavigator.onRelease(previousButtons, [&] { navigateRows(false); });
+  const auto changeCategory = [this, &hasChangedCategory](const bool forward) {
+    hasChangedCategory = true;
+    showSettingSelection = true;
+    enterCategory(forward ? ButtonNavigator::nextIndex(selectedCategoryIndex, categoryCount)
+                          : ButtonNavigator::previousIndex(selectedCategoryIndex, categoryCount));
+    requestUpdate();
+  };
+  // Metalio E-Ink 4 Plus: the bezel's two keys and the volume keys reach the
+  // firmware as the same Up and Down. The bezel's keys lie side by side under
+  // the screen, as the row of sections does, so they move along that row, the
+  // way Left and Right do on a reader with four front buttons; the volume keys
+  // move through the rows. Inside a submenu there is no row of sections, and
+  // both pairs move through the rows. False on every other board.
+  const auto bezelKeyChangesSection = [&](const bool forward) {
+    return !isFileBrowserView() && !classicNavigation && activeSubmenu == SettingAction::None &&
+           up == MappedInputManager::Button::Up && down == MappedInputManager::Button::Down &&
+           mappedInput.upDownPressIsBezelKey(forward ? MappedInputManager::Button::Down
+                                                     : MappedInputManager::Button::Up);
+  };
+  const auto moveByKey = [&](const bool forward) {
+    if (bezelKeyChangesSection(forward)) {
+      changeCategory(forward);
+    } else {
+      navigateRows(forward);
+    }
+  };
+  buttonNavigator.onRelease(nextButtons, [&] { moveByKey(true); });
+  buttonNavigator.onRelease(previousButtons, [&] { moveByKey(false); });
 
   if (!isFileBrowserView()) {
-    const auto changeCategory = [this, &hasChangedCategory](const bool forward) {
-      hasChangedCategory = true;
-      showSettingSelection = true;
-      enterCategory(forward ? ButtonNavigator::nextIndex(selectedCategoryIndex, categoryCount)
-                            : ButtonNavigator::previousIndex(selectedCategoryIndex, categoryCount));
-      requestUpdate();
-    };
     if (classicNavigation) {
       buttonNavigator.onNextContinuous([&] { changeCategory(true); });
       buttonNavigator.onPreviousContinuous([&] { changeCategory(false); });
     } else {
-      buttonNavigator.onContinuous(nextButtons, [&] { navigateRows(true); });
-      buttonNavigator.onContinuous(previousButtons, [&] { navigateRows(false); });
+      buttonNavigator.onContinuous(nextButtons, [&] { moveByKey(true); });
+      buttonNavigator.onContinuous(previousButtons, [&] { moveByKey(false); });
       const auto left = mappedInput.menuButton(MappedInputManager::Button::Left);
       const auto right = mappedInput.menuButton(MappedInputManager::Button::Right);
       buttonNavigator.onRelease({right, right}, [&] { changeCategory(true); });
