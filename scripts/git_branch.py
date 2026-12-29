@@ -146,7 +146,9 @@ def get_hardware_version(project_dir, pioenv):
 
     base_version = get_production_version(project_dir)
     device_suffix = {'default': '', 'sticky': '-sticky', 'x4-pro': '-x4-pro', 'x4-classic': '-x4-classic', 'picco': '-picco', 'eego_a4': '-eego_a4',
-                     'metalio_eink4_plus': '-metalio_eink4_plus'}[pioenv]
+                     'metalio_eink4_plus': '-metalio_eink4_plus',
+                     # The same reader on its other panel driver: one device type, one suffix.
+                     'metalio_eink4_plus_epdiy': '-metalio_eink4_plus'}[pioenv]
     return f'{base_version}{device_suffix}'
 
 
@@ -190,7 +192,8 @@ def inject_version(env):
         ('CROSSINK_GIT_DIRTY', f'\\"{get_git_dirty(project_dir)}\\"'),
     ]
 
-    if pioenv in {'default', 'sticky', 'x4-pro', 'x4-classic', 'picco', 'eego_a4', 'metalio_eink4_plus'}:
+    if pioenv in {'default', 'sticky', 'x4-pro', 'x4-classic', 'picco', 'eego_a4', 'metalio_eink4_plus',
+                  'metalio_eink4_plus_epdiy'}:
         version_string = get_hardware_version(project_dir, pioenv)
         if os.environ.get('CROSSINK_RC_HASH'):
             print(f'CrossInk RC build version: {version_string}')

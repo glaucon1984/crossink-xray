@@ -47,16 +47,26 @@ void readRecordTask(void*) {
 }  // namespace
 
 bool setMv(const uint16_t mv) {
-  if (mv == currentMv()) return true;
+  // The last value asked for, not currentMv(): with a driver that calibrates,
+  // currentMv() also changes by itself, and 0 means "the driver's".
+  static std::atomic<int> asked{-1};
+  if (asked.load() == mv) return true;
   if (!freeink::metalioplus::setPanelVcomMv(mv)) {
     LOG_ERR("VCOM", "Rejected %u mV (allowed %u..%u in steps of 10)", mv, MIN_MV, MAX_MV);
     return false;
   }
-  LOG_INF("VCOM", "Panel VCOM %u mV from the next frame", mv);
+  asked.store(mv);
+  if (mv == 0) {
+    LOG_INF("VCOM", "Panel VCOM left to the driver from the next frame");
+  } else {
+    LOG_INF("VCOM", "Panel VCOM %u mV from the next frame", mv);
+  }
   return true;
 }
 
 uint16_t currentMv() { return static_cast<uint16_t>(freeink::metalioplus::panelVcomMv()); }
+
+uint16_t driverMv() { return static_cast<uint16_t>(freeink::metalioplus::panelOwnVcomMv()); }
 
 bool startRecordRead() {
   RecordState expected = state.load();
@@ -84,6 +94,7 @@ RecordState recordState(uint16_t* mv) {
 namespace HalPanelVcom {
 bool setMv(uint16_t) { return false; }
 uint16_t currentMv() { return 0; }
+uint16_t driverMv() { return 0; }
 bool startRecordRead() { return false; }
 RecordState recordState(uint16_t*) { return RecordState::Idle; }
 }  // namespace HalPanelVcom

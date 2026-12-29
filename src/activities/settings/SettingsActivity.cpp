@@ -1189,23 +1189,24 @@ void SettingsActivity::applyUiSettingChange(uint8_t CrossPointSettings::* valueP
 }
 
 void SettingsActivity::loop() {
-#if FREEINK_DEVICE_EEGO_A4
+#if CROSSINK_APP_CAP_DISPLAY_CALIBRATION
   // Run on the activity loop after the confirmation callback has returned.
-  if (eegoDisplayCalibrationPending) {
-    eegoDisplayCalibrationPending = false;
+  if (displayCalibrationPending) {
+    displayCalibrationPending = false;
     RenderLock lock(*this);
     optionPopup.clear();
     renderer.clearScreen();
     GUI.drawPopup(renderer, tr(STR_EEGO_DISPLAY_CALIBRATING));
 #ifndef SIMULATOR
-    const auto vcom = display.calibrateVcom();
+    const int vcom = display.calibrateVcom();
 #else
-    const uint8_t vcom = 0;  // A simulator cannot measure panel voltage.
+    const int vcom = 0;  // A simulator cannot measure panel voltage.
 #endif
     if (vcom) {
-      LOG_INF("SET", "EEGO display calibration saved: VCOM 0x%02X", static_cast<unsigned>(vcom));
+      // A register code on the EEGO A4, millivolts on the Metalio E-Ink 4 Plus.
+      LOG_INF("SET", "Display calibration saved: VCOM %d (0x%02X)", vcom, static_cast<unsigned>(vcom));
     } else {
-      LOG_ERR("SET", "EEGO display calibration failed; previous value kept");
+      LOG_ERR("SET", "Display calibration failed; previous value kept");
     }
     static constexpr StrId options[] = {StrId::STR_OK};
     optionPopup.show(vcom ? StrId::STR_EEGO_DISPLAY_CALIBRATION_SAVED : StrId::STR_EEGO_DISPLAY_CALIBRATION_FAILED,
@@ -1596,13 +1597,19 @@ void SettingsActivity::toggleCurrentSetting() {
     auto resultHandler = [this](const ActivityResult&) { SETTINGS.saveToFile(); };
 
     switch (setting.action) {
-#if FREEINK_DEVICE_EEGO_A4
-      case SettingAction::EegoDisplayCalibration: {
+#if CROSSINK_APP_CAP_DISPLAY_CALIBRATION
+      case SettingAction::DisplayCalibration: {
         static constexpr StrId options[] = {StrId::STR_CANCEL, StrId::STR_CONFIRM};
         RenderLock lock(*this);
+        // The note names the EEGO A4's 35 seconds; on the Metalio E-Ink 4 Plus the
+        // measurement takes about 10 (display.vcomCalibrationSeconds()). A text
+        // with the driver's own time needs a new English key, and a reader
+        // accepts only language packs made from the texts it was built with:
+        // one new key drops every installed interface language until the
+        // packs are exported again (docs/metalio-eink4-plus.md).
         optionPopup.show(
             StrId::STR_EEGO_DISPLAY_CALIBRATION, options, 2, 0,
-            [this](int choice) { eegoDisplayCalibrationPending = choice == 1; },
+            [this](int choice) { displayCalibrationPending = choice == 1; },
             OptionPopup::Note("", tr(STR_EEGO_DISPLAY_CALIBRATION_HINT)));
         requestUpdate();
         return;

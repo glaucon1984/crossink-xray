@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "AppCapabilities.h"
 #include "CrossPointSettings.h"
 #include "FilenameFontSystem.h"
 #include "activities/Activity.h"
@@ -26,8 +27,8 @@ enum class SettingAction {
   CustomiseStatusBar,
   DisplayStatusBar,
   ScreenCalibration,
-#if FREEINK_DEVICE_EEGO_A4
-  EegoDisplayCalibration,
+#if CROSSINK_APP_CAP_DISPLAY_CALIBRATION
+  DisplayCalibration,
 #endif
   KOReaderSync,
   OPDSBrowser,
@@ -302,8 +303,8 @@ class SettingsActivity final : public Activity {
   SettingAction parentSubmenu = SettingAction::None;
 
   OptionPopup optionPopup;
-#if FREEINK_DEVICE_EEGO_A4
-  bool eegoDisplayCalibrationPending = false;
+#if CROSSINK_APP_CAP_DISPLAY_CALIBRATION
+  bool displayCalibrationPending = false;
 #endif
   HeapObject<I18n::Catalog> languageCatalog;
   I18n::Option pendingLanguage;

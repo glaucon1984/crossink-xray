@@ -78,7 +78,8 @@ void HalPowerManager::begin() {
   }
 #endif
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // EPDiy's two line producers keep the S31 LCD stream fed only at 320 MHz.
+  // Full speed: EPDiy's two line producers keep the S31 LCD stream fed only at
+  // 320 MHz, and SQUID renders frames while the panel is scanned.
   // Rendering holds a Lock, so every draw runs at normalFreq.
   setCpuFrequencyMhz(320);
 #endif

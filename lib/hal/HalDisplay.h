@@ -89,10 +89,14 @@ class HalDisplay {
   // Selected SDK driver identity; nullptr before display initialization.
   const char* getControllerName() const;
   const char* getPanelName() const;
-#if FREEINK_DEVICE_EEGO_A4
-  // Returns the saved median VCOM, or zero when the previous value was kept.
-  uint8_t calibrateVcom();
-#endif
+  // Measures the panel's VCOM, applies it and stores it, where the panel driver
+  // can (EEGO A4; the Metalio E-Ink 4 Plus with SQUID). Returns it in the
+  // driver's unit (a register code on the EEGO, millivolts on the Plus), or zero
+  // when the previous value was kept. Takes about vcomCalibrationSeconds() and
+  // can fade the image: redraw afterwards.
+  bool supportsVcomCalibration() const { return einkDisplay.supportsVcomCalibration(); }
+  int vcomCalibrationSeconds() const { return einkDisplay.vcomCalibrationSeconds(); }
+  int calibrateVcom();
 
   // Display dimensions
   static constexpr uint16_t DISPLAY_WIDTH = EInkDisplay::DISPLAY_WIDTH;

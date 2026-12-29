@@ -32,6 +32,9 @@
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
 #include <HalPanelVcom.h>
 #endif
+#if CROSSINK_APP_PLUS_SQUID
+#include <HalDisplay.h>  // display.supportsVcomCalibration()
+#endif
 
 inline std::string fontSizePointLabel(const uint8_t pointSize) { return std::to_string(pointSize) + " pt"; }
 
@@ -96,8 +99,9 @@ inline SettingInfo buildWordHoldTimeSetting() {
 inline std::string panelVcomLabel(const uint16_t millivolts) { return std::to_string(millivolts) + " mV"; }
 
 // Panel VCOM choices: the automatic value first (the factory's panel record if
-// the reader has one, else the driver's default), then fixed values to compare
-// by eye, 1000..2000 mV like the vendor firmware's "black depth" levels.
+// the reader has one, else the driver's: its calibration with SQUID, its
+// default with EPDiy), then fixed values to compare by eye, 1000..2000 mV like
+// the vendor firmware's "black depth" levels.
 inline SettingInfo buildPanelVcomSetting() {
   constexpr uint16_t FIRST_MV = 1000;
   constexpr uint16_t LAST_MV = 2000;
@@ -113,7 +117,7 @@ inline SettingInfo buildPanelVcomSetting() {
   s.enumStringValues.reserve(count);
   s.enumRawValues.reserve(count);
   const bool fromRecord = SETTINGS.hasPanelVcomRecord();
-  const uint16_t automatic = fromRecord ? SETTINGS.panelVcomRecordMv : HalPanelVcom::DEFAULT_MV;
+  const uint16_t automatic = fromRecord ? SETTINGS.panelVcomRecordMv : HalPanelVcom::driverMv();
   const StrId automaticName = fromRecord ? StrId::STR_PANEL_VCOM_LABEL : StrId::STR_DEFAULT_VALUE;
   s.enumStringValues.push_back(std::string(I18N.get(automaticName)) + " (" + panelVcomLabel(automatic) + ")");
   s.enumRawValues.push_back(CrossPointSettings::PANEL_VCOM_AUTO);
@@ -1301,8 +1305,10 @@ inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vecto
   }
   addDisplaySetting(StrId::STR_UI_SCALE);
   addDisplaySetting(StrId::STR_SUNLIGHT_FADING_FIX);
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+#if CROSSINK_APP_CAP_PAGE_TURN_WIPE
   addSettingByKey(displaySettings, allSettings, "pageTurnAnimation");
+#endif
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
   addSettingByKey(displaySettings, allSettings, "panelVcom");
 #endif
 
@@ -1375,15 +1381,18 @@ inline std::vector<SettingInfo> buildSystemSettingsParentList(const std::vector<
 
 inline std::vector<SettingInfo> buildSystemAdvancedSettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> settings;
-#if FREEINK_DEVICE_EEGO_A4
+#if CROSSINK_APP_CAP_DISPLAY_CALIBRATION
   settings.reserve(3);
 #else
   settings.reserve(2);
 #endif
   addSettingByKey(settings, allSettings, "wifiTransmitPower");
   addSettingByKey(settings, allSettings, "batteryLogging");
-#if FREEINK_DEVICE_EEGO_A4
-  settings.push_back(SettingInfo::Action(StrId::STR_EEGO_DISPLAY_CALIBRATION, SettingAction::EegoDisplayCalibration));
+#if CROSSINK_APP_CAP_DISPLAY_CALIBRATION
+#if CROSSINK_APP_PLUS_SQUID
+  if (display.supportsVcomCalibration())
+#endif
+    settings.push_back(SettingInfo::Action(StrId::STR_EEGO_DISPLAY_CALIBRATION, SettingAction::DisplayCalibration));
 #endif
   return settings;
 }

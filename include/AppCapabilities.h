@@ -46,5 +46,31 @@
 #define CROSSINK_APP_CAP_HAPTICS 0
 #endif
 
+// The Metalio E-Ink 4 Plus's panel driver is chosen at build time: SQUID, or
+// EPDiy with -DFREEINK_USE_SQUID=0 (see the two environments in platformio.ini).
+#if !defined(SIMULATOR) && defined(FREEINK_DEVICE_METALIO_EINK4_PLUS) && FREEINK_DEVICE_METALIO_EINK4_PLUS && \
+    FREEINK_DRIVER_SQUID
+#define CROSSINK_APP_PLUS_SQUID 1
+#else
+#define CROSSINK_APP_PLUS_SQUID 0
+#endif
+
+// Settings > System > Advanced > Calibrate Display Voltage: boards whose panel
+// driver measures the panel's VCOM on request (EEGO A4; the Plus with SQUID).
+#if (defined(FREEINK_DEVICE_EEGO_A4) && FREEINK_DEVICE_EEGO_A4) || CROSSINK_APP_PLUS_SQUID
+#define CROSSINK_APP_CAP_DISPLAY_CALIBRATION 1
+#else
+#define CROSSINK_APP_CAP_DISPLAY_CALIBRATION 0
+#endif
+
+// Settings > Display > Page Turn Animation: the EPDiy panel driver's wipe.
+// SQUID has none, so the setting is kept in the file but not shown.
+#if !defined(SIMULATOR) && defined(FREEINK_DEVICE_METALIO_EINK4_PLUS) && FREEINK_DEVICE_METALIO_EINK4_PLUS && \
+    !CROSSINK_APP_PLUS_SQUID
+#define CROSSINK_APP_CAP_PAGE_TURN_WIPE 1
+#else
+#define CROSSINK_APP_CAP_PAGE_TURN_WIPE 0
+#endif
+
 // Every button-only reader uses the full-screen menu and its bounded sample preview.
 #define CROSSINK_APP_READER_SAMPLE_PREVIEW (!CROSSINK_APP_CAP_TOUCH)

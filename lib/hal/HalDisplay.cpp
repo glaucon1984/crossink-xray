@@ -96,12 +96,10 @@ void HalDisplay::begin(bool seamless) {
   }
 }
 
-#if FREEINK_DEVICE_EEGO_A4
-uint8_t HalDisplay::calibrateVcom() {
+int HalDisplay::calibrateVcom() {
   HalSpiBus::Lock spiLock;
   return einkDisplay.calibrateVcom();
 }
-#endif
 
 void HalDisplay::clearScreen(uint8_t color) const { einkDisplay.clearScreen(color); }
 

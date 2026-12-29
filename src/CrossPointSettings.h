@@ -782,7 +782,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   static constexpr uint16_t PANEL_VCOM_RECORD_UNREAD = 0;
   static constexpr uint16_t PANEL_VCOM_RECORD_NONE = 1;
   uint16_t panelVcomRecordMv = PANEL_VCOM_RECORD_UNREAD;
-  // The value the panel should run on, in millivolts.
+  // The value to ask the panel driver for, in millivolts: the fixed choice, or
+  // else the factory's record, or else HalPanelVcom::DRIVER_CHOICE_MV (0 with a
+  // driver that calibrates the panel itself).
   uint16_t panelVcomTargetMv() const;
   // True when panelVcomRecordMv holds a value the panel supply accepts.
   bool hasPanelVcomRecord() const;

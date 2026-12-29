@@ -134,13 +134,49 @@ On the test reader, with these two: the progress screen stays clean, "Font insta
 
 `Settings > Display > Panel Voltage (VCOM)` sets the voltage the panel's common electrode is held at while a frame is drawn. The right value is individual to each panel and printed on its label, inside the reader.
 
-- **Default** is 1200 mV, the vendor firmware's own default, and the value the drive tables were tuned at. Leave it there unless you know your panel's label.
+- **Default** is 1200 mV with the EPDiy driver, the vendor firmware's own default, and the value the drive tables were tuned at. Leave it there unless you know your panel's label. With the SQUID driver it is the value that driver measured on this panel (see [The SQUID panel driver](#the-squid-panel-driver)), and the choice shows the number.
 - The fixed choices run from 1000 to 2000 mV in steps of 100, the span of the vendor firmware's "black depth" levels. A change applies from the next frame.
 - The vendor's factory stores the label's value in the reader's Bluetooth audio chip, on units whose chip firmware is 1.08 or later, and its firmware uses it from v2.0.80 on. This build asks the chip once, in the background at the first start, and remembers the answer. With a stored value the first choice reads "Panel label" with that value, and the reader uses it. The chip is only read, never written.
 
 What was seen on the test reader, whose chip (firmware V1.00) holds no value: no visible difference in the blacks of a picture between 1200, 1400 and 1600 mV, slightly less ghosting between pages at 1000 mV, and more at 2000 mV. The path with a stored value has not run on any reader.
 
 The supply chip can measure the voltage a panel wants (its kick-back measurement). It was tried here and left out. Read after one second it returns the configured value; left to settle for 40 seconds it reads about 2000 mV from either side, which nothing else on this reader supports.
+
+## The SQUID panel driver
+
+**Tried on the one reader on 2026-12-29: no less ghosting than eink4plus.26.** A test build written over USB measured the panel at 2076 mV in 6.5 seconds at its first start, cleared the screen in 1.1 s and drew the next one in 0.66 s, at 11.76 ms a frame; the serial log has no error. By eye, in a book:
+
+- At the measured value, ghosting is about what eink4plus.26 shows on EPDiy. No improvement.
+- With `Panel Voltage (VCOM)` at 1200 mV it is much worse than at the measured value, and much worse than eink4plus.26. The measurement matters with this driver: leave the first choice.
+- The page-turn sweep is missed.
+
+So this stays a test branch. It is published as a pre-release, `2.1.0-xray.1-eink4plus.26-squid-test1`, for readers on which SQUID may do better; `Check for Updates` never offers a pre-release. Nothing else was tried with it: the gray interface, sleep and wake, Wi-Fi screens.
+
+Up to eink4plus.26 the panel was driven by EPDiy, with this fork's additions to it. On the branch `feat/metalio-eink4plus-squid` the `metalio_eink4_plus` environment drives it with [SQUID](https://github.com/Tcenova/squid), the driver CrossPoint Reader's pull request 4990 and the FreeInk SDK's pull request 305 bring (both were open drafts on 2026-12-29). EPDiy stays buildable as `metalio_eink4_plus_epdiy`. Both builds are the same device type, so each installs over the other from the SD card or over USB.
+
+Why try it: EPDiy starts each frame of a waveform when the last has ended and the next is ready, which on this chip came to 16 to 20 ms a frame; the panel's waveforms are made for 11.8 ms (85 Hz), and a longer or uneven frame pushes the ink harder than the table means to. SQUID renders frames ahead and has the chip's display hardware send them back to back at 85 Hz. Its author measured a page turn at 483 ms against 537 ms and reports less ghosting; a second tester says the same in the pull request.
+
+What comes from those pull requests, as they are:
+
+- `SquidDriver` and the `squid` library, at the revisions the SDK pull request pins (four commits of it, on this fork's SDK branch `xray/metalio-plus-squid`).
+- **The panel's voltage is measured once.** The first start with this driver takes about 7 seconds longer: the driver measures the panel's VCOM, stores it in the reader (NVS, `freeink_epd`/`vcom_mv`) and uses it from then on. It tries at up to three starts, and uses 1200 mV until one succeeds. `Settings > System > Advanced > Calibrate Display Voltage` measures again (about 10 seconds; the screen can fade and is redrawn from white afterwards). Its confirmation still says 35 seconds, the EEGO A4's time: a text of its own would be a new English text, and with one the installed interface languages stop loading until the packs are exported again (see [Hyphenation and language downloads](#hyphenation-and-language-downloads)).
+- A small change on a fast frame (a quarter of the screen or less) is drawn with the short black/white drive on the changed pixels, a larger one with the trimmed 16-level table on the changed pixels, and a full or half refresh with the 16-level table over every pixel.
+- The panel's rails stay up for 30 seconds after a frame, with VCOM off, so a frame that follows skips the power-up. This fork's EPDiy build switches them off after every frame (see [Panel supply between frames](#panel-supply-between-frames)); `-DFREEINK_SQUID_POWER_HOLD_MS=0` does the same here.
+
+What this fork adds on top, in its SDK branch:
+
+- **`Panel Voltage (VCOM)` still decides** (see [Panel voltage (VCOM)](#panel-voltage-vcom)). Its first choice is now the driver's measured value, shown with the number; a fixed choice or the factory's panel record overrides it from the next frame, and going back to the first choice returns to the measured value. `SquidPanelVcom.h` in the SDK's BoardConfig carries the request to the driver.
+- The `MetalioPlusBoard` library is still built, for the factory record reader; its EPDiy glue compiles away.
+- The rail hold above is a build option.
+
+What a SQUID build does not have, because it was written into EPDiy's driver:
+
+- **The page-turn sweep.** `Page Turn Animation` is not shown; the choice stays in the settings file for an EPDiy build.
+- **The frame prepared ahead** and the early power-up (see [Faster page turns](#faster-page-turns)). The reader still draws the next page ahead; the driver declines its part and the page is shown the usual way.
+- **The tuned gray table** for the interface outside books (`kGrayUiLevels`). SQUID draws the 16 levels with the panel's own table, the one CrossPoint judged against for whole gray areas (see [Gray covers and fills](#gray-covers-and-fills)): look at Home and the Library's covers.
+- The limits on topping up unchanged pixels (see [Wi-Fi and the panel](#wi-fi-and-the-panel)). They are not needed in the same way: SQUID's fast frames drive only the pixels that change. A long download with a progress bar has not been watched on it.
+
+What to look at first on a reader: that the first start gets through the measurement and shows Home; the value it found (the serial log's `VCOM calibrated` line, or the first choice of `Panel Voltage (VCOM)`); ghosting over twenty or so page turns of text, at the measured value and at 1200 mV; Home and the Library's gray covers; a book's menus; the sleep picture and waking; a Wi-Fi screen.
 
 ## Gray covers and fills
 
@@ -331,6 +367,8 @@ The ESP32-S31 needs a newer toolchain than the other boards: pioarduino platform
 git submodule update --init --recursive
 pio run -e metalio_eink4_plus
 ```
+
+On the branch `feat/metalio-eink4plus-squid` that environment drives the panel with SQUID, and `pio run -e metalio_eink4_plus_epdiy` builds the same firmware on EPDiy (see [The SQUID panel driver](#the-squid-panel-driver)).
 
 The build writes `firmware.factory.bin` (bootloader, partition table and firmware, for flash offset 0x0) and `firmware.bin` (firmware alone, for offset 0x10000) to `.pio/build/metalio_eink4_plus/`.
 

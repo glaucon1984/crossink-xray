@@ -404,7 +404,7 @@ bool CrossPointSettings::hasPanelVcomRecord() const {
 
 uint16_t CrossPointSettings::panelVcomTargetMv() const {
   if (panelVcom != PANEL_VCOM_AUTO) return static_cast<uint16_t>(panelVcom) * 10;
-  return hasPanelVcomRecord() ? panelVcomRecordMv : HalPanelVcom::DEFAULT_MV;
+  return hasPanelVcomRecord() ? panelVcomRecordMv : HalPanelVcom::DRIVER_CHOICE_MV;
 }
 #endif
 
